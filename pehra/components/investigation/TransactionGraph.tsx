@@ -1,383 +1,638 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import cytoscape, { Core } from "cytoscape";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Maximize2,
+  Minus,
+  Plus,
+  RotateCcw,
+  Shield,
+  Wallet,
+  CircleAlert,
+} from "lucide-react";
 
-const TransactionGraph = () => {
-  const graphRef = useRef<HTMLDivElement>(null);
-  const cyRef = useRef<Core | null>(null);
+const API = "http://127.0.0.1:8000";
 
-  useEffect(() => {
-    const container = graphRef.current;
+type NodeType = "victim" | "l1" | "l2" | "l3";
 
-    if (!container) return;
-
-    const cy = cytoscape({
-      container,
-
-      elements: [
-        // NODES
-        {
-          data: {
-            id: "victim",
-            label: "VICTIM\n•••• 4821",
-            level: "victim",
-          },
-          position: { x: 100, y: 220 },
-        },
-        {
-          data: {
-            id: "l1",
-            label: "L1 COLLECTOR\n•••• 9172",
-            level: "l1",
-          },
-          position: { x: 280, y: 220 },
-        },
-        {
-          data: {
-            id: "l2a",
-            label: "L2 DISTRIBUTOR\n•••• 3318",
-            level: "l2",
-          },
-          position: { x: 470, y: 120 },
-        },
-        {
-          data: {
-            id: "l2b",
-            label: "L2 DISTRIBUTOR\n•••• 7724",
-            level: "l2",
-          },
-          position: { x: 470, y: 220 },
-        },
-        {
-          data: {
-            id: "l2c",
-            label: "L2 DISTRIBUTOR\n•••• 1190",
-            level: "l2",
-          },
-          position: { x: 470, y: 320 },
-        },
-        {
-          data: {
-            id: "terminal1",
-            label: "L3 TERMINAL\nWALLET",
-            level: "l3",
-          },
-          position: { x: 680, y: 120 },
-        },
-        {
-          data: {
-            id: "terminal2",
-            label: "L3 TERMINAL\nCRYPTO",
-            level: "l3",
-          },
-          position: { x: 680, y: 320 },
-        },
-
-        // EDGES
-        {
-          data: {
-            id: "e1",
-            source: "victim",
-            target: "l1",
-            amount: "₹1,25,000",
-          },
-        },
-        {
-          data: {
-            id: "e2",
-            source: "l1",
-            target: "l2a",
-            amount: "₹42,000",
-          },
-        },
-        {
-          data: {
-            id: "e3",
-            source: "l1",
-            target: "l2b",
-            amount: "₹38,000",
-          },
-        },
-        {
-          data: {
-            id: "e4",
-            source: "l1",
-            target: "l2c",
-            amount: "₹31,500",
-          },
-        },
-        {
-          data: {
-            id: "e5",
-            source: "l2a",
-            target: "terminal1",
-            amount: "₹40,800",
-          },
-        },
-        {
-          data: {
-            id: "e6",
-            source: "l2c",
-            target: "terminal2",
-            amount: "₹29,700",
-          },
-        },
-      ],
-
-      style: [
-        {
-          selector: "node",
-          style: {
-            width: 64,
-            height: 64,
-            label: "data(label)",
-            "text-wrap": "wrap",
-            "text-max-width": "90px",
-            "text-valign": "center",
-            "text-halign": "center",
-            color: "#e2e8f0",
-            "font-family": "monospace",
-            "font-size": 9,
-            "background-color": "#111827",
-            "border-width": 3,
-            "border-color": "#64748b",
-            "text-outline-width": 3,
-            "text-outline-color": "#05080d",
-          },
-        },
-
-        {
-          selector: 'node[level = "victim"]',
-          style: {
-            width: 76,
-            height: 76,
-            "background-color": "#083344",
-            "border-color": "#22d3ee",
-            "border-width": 4,
-            color: "#67e8f9",
-          },
-        },
-
-        {
-          selector: 'node[level = "l1"]',
-          style: {
-            width: 70,
-            height: 70,
-            "background-color": "#451a03",
-            "border-color": "#f59e0b",
-            "border-width": 4,
-            color: "#fcd34d",
-          },
-        },
-
-        {
-          selector: 'node[level = "l2"]',
-          style: {
-            width: 68,
-            height: 68,
-            "background-color": "#3b0764",
-            "border-color": "#c084fc",
-            "border-width": 4,
-            color: "#e9d5ff",
-          },
-        },
-
-        {
-          selector: 'node[level = "l3"]',
-          style: {
-            width: 72,
-            height: 72,
-            "background-color": "#450a0a",
-            "border-color": "#ef4444",
-            "border-width": 4,
-            color: "#fecaca",
-          },
-        },
-
-        {
-          selector: "edge",
-          style: {
-            width: 3,
-            "line-color": "#64748b",
-            "target-arrow-color": "#cbd5e1",
-            "target-arrow-shape": "triangle",
-            "curve-style": "bezier",
-            opacity: 1,
-          },
-        },
-
-        {
-          selector: "node:selected",
-          style: {
-            "border-color": "#ffffff",
-            "border-width": 5,
-            "overlay-color": "#22d3ee",
-            "overlay-padding": 10,
-            "overlay-opacity": 0.2,
-          },
-        },
-
-        {
-          selector: "edge:selected",
-          style: {
-            width: 5,
-            "line-color": "#22d3ee",
-            "target-arrow-color": "#22d3ee",
-          },
-        },
-      ],
-
-      layout: {
-        name: "preset",
-        fit: false,
-      },
-
-      minZoom: 0.4,
-      maxZoom: 2.5,
-    });
-
-    cyRef.current = cy;
-
-    // IMPORTANT: force Cytoscape to calculate its real size
-    requestAnimationFrame(() => {
-      cy.resize();
-
-      cy.fit(cy.elements(), 50);
-
-      cy.center();
-
-      cy.zoom(cy.zoom() * 0.9);
-    });
-
-    // Also resize when browser/container changes
-    const resizeObserver = new ResizeObserver(() => {
-      cy.resize();
-      cy.fit(cy.elements(), 50);
-    });
-
-    resizeObserver.observe(container);
-
-    // Node interaction
-    cy.on("tap", "node", (event) => {
-      const node = event.target;
-
-      cy.nodes().unselect();
-
-      node.select();
-
-      console.log("ACCOUNT SELECTED:", {
-        account: node.data("label"),
-        level: node.data("level"),
-      });
-    });
-
-    // Edge interaction
-    cy.on("tap", "edge", (event) => {
-      const edge = event.target;
-
-      console.log("TRANSACTION:", {
-        id: edge.id(),
-        amount: edge.data("amount"),
-      });
-    });
-
-    // Pulsing terminal nodes
-    const pulse = setInterval(() => {
-      cy.nodes('[level = "l3"]').animate(
-        {
-          style: {
-            "border-width": 7,
-          },
-        },
-        {
-          duration: 350,
-        }
-      );
-
-      setTimeout(() => {
-        cy.nodes('[level = "l3"]').animate(
-          {
-            style: {
-              "border-width": 4,
-            },
-          },
-          {
-            duration: 350,
-          }
-        );
-      }, 350);
-    }, 1400);
-
-    return () => {
-      clearInterval(pulse);
-      resizeObserver.disconnect();
-      cy.destroy();
-      cyRef.current = null;
-    };
-  }, []);
-
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-[#05080d]">
-      {/* Ambient glow */}
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <div className="absolute left-[5%] top-[25%] h-56 w-56 rounded-full bg-cyan-500/10 blur-[100px]" />
-
-        <div className="absolute left-[42%] top-[15%] h-64 w-64 rounded-full bg-violet-500/10 blur-[110px]" />
-
-        <div className="absolute right-[5%] bottom-[15%] h-56 w-56 rounded-full bg-red-500/10 blur-[100px]" />
-      </div>
-
-      {/* Graph canvas */}
-      <div
-        ref={graphRef}
-        className="absolute inset-0 z-[1] h-full w-full"
-      />
-
-      {/* Legend */}
-      <div className="absolute left-4 top-4 z-10 flex gap-2">
-        <Legend color="bg-cyan-400" label="VICTIM" />
-        <Legend color="bg-amber-400" label="L1" />
-        <Legend color="bg-violet-400" label="L2" />
-        <Legend color="bg-red-400" label="L3 TERMINAL" />
-      </div>
-
-      {/* Status */}
-      <div className="absolute bottom-4 left-4 z-10 flex items-center gap-4 rounded-lg border border-white/10 bg-black/70 px-4 py-2 backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-400" />
-
-          <span className="font-mono text-[9px] tracking-wider text-cyan-300">
-            TRACE ACTIVE
-          </span>
-        </div>
-
-        <div className="h-3 w-px bg-white/10" />
-
-        <span className="font-mono text-[9px] text-slate-500">
-          7 NODES • 6 EDGES • 3 HOPS
-        </span>
-      </div>
-    </div>
-  );
+type GraphNode = {
+  id: string;
+  type: NodeType;
+  label: string;
+  x: number;
+  y: number;
+  risk: number;
+  balance: string;
 };
 
-function Legend({
-  color,
-  label,
-}: {
-  color: string;
-  label: string;
-}) {
-  return (
-    <div className="flex items-center gap-2 rounded-md border border-white/10 bg-black/70 px-2.5 py-1.5 backdrop-blur-md">
-      <span className={`h-2 w-2 rounded-full ${color}`} />
+type GraphEdge = {
+  from: string;
+  to: string;
+  amount: string;
+  time: string;
+};
 
-      <span className="font-mono text-[8px] tracking-wider text-slate-300">
-        {label}
-      </span>
-    </div>
+function roleType(role: string): NodeType {
+  const r = String(role || "").toUpperCase();
+
+  if (r === "L1" || r.includes("COLLECT")) return "l1";
+  if (r === "L2" || r.includes("DISTRIBUT")) return "l2";
+  if (r === "L3" || r.includes("TERMINAL")) return "l3";
+
+  return "victim";
+}
+
+const colors: Record<NodeType, string> = {
+  victim: "#0891b2",
+  l1: "#f59e0b",
+  l2: "#06b6d4",
+  l3: "#ef4444",
+};
+
+const labels: Record<NodeType, string> = {
+  victim: "VICTIM",
+  l1: "L1 COLLECTOR",
+  l2: "L2 DISTRIBUTOR",
+  l3: "L3 TERMINAL",
+};
+
+function money(value: any) {
+  const n = Number(value || 0);
+
+  if (!n) return "₹0";
+
+  if (n >= 100000) {
+    return `₹${(n / 100000).toFixed(2)}L`;
+  }
+
+  if (n >= 1000) {
+    return `₹${(n / 1000).toFixed(1)}K`;
+  }
+
+  return `₹${n.toFixed(0)}`;
+}
+
+function getAccount(obj: any) {
+  return (
+    obj.account ||
+    obj.account_id ||
+    obj.node_id ||
+    obj.id ||
+    obj.sender_account ||
+    obj.receiver_account ||
+    ""
   );
 }
 
-export default TransactionGraph;
+function getRole(obj: any) {
+  return obj.role || obj.layer || obj.type || "victim";
+}
+
+export default function TransactionGraph({
+  account = "SBIN10000294",
+}: {
+  account?: string;
+}) {
+  const [selected, setSelected] = useState(account);
+  const [zoom, setZoom] = useState(1);
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadTrace() {
+      setLoading(true);
+      setError("");
+
+      try {
+        const res = await fetch(
+          `${API}/trace/${encodeURIComponent(account)}`
+        );
+
+        if (!res.ok) {
+          throw new Error("Trace request failed");
+        }
+
+        const json = await res.json();
+
+        if (!cancelled) {
+          setData(json);
+          setSelected(account);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Unable to load live transaction graph.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadTrace();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [account]);
+
+  const rawNodes = useMemo(() => {
+    const candidates =
+      data?.nodes ||
+      data?.accounts ||
+      data?.account_nodes ||
+      data?.trace?.nodes ||
+      data?.trace?.accounts ||
+      [];
+
+    return Array.isArray(candidates) ? candidates : [];
+  }, [data]);
+
+  const rawEdges = useMemo(() => {
+    const candidates =
+      data?.edges ||
+      data?.transactions ||
+      data?.trace?.edges ||
+      data?.trace?.transactions ||
+      [];
+
+    return Array.isArray(candidates) ? candidates : [];
+  }, [data]);
+
+  const nodes: GraphNode[] = useMemo(() => {
+    const victim: GraphNode = {
+      id: account,
+      type: "victim",
+      label: account,
+      x: 10,
+      y: 50,
+      risk: 0,
+      balance: money(data?.siphoned || data?.total_amount),
+    };
+
+    const parsed = rawNodes
+      .map((item: any) => {
+        const id = getAccount(item);
+
+        if (!id || id === account) return null;
+
+        return {
+          id,
+          type: roleType(getRole(item)),
+          label: id,
+          x: 0,
+          y: 0,
+          risk: Number(
+            item.risk ||
+              item.risk_score ||
+              item.mule_risk ||
+              item.mule_risk_index ||
+              0
+          ),
+          balance: money(
+            item.balance ||
+              item.amount ||
+              item.held ||
+              item.total ||
+              0
+          ),
+        } as GraphNode;
+      })
+      .filter(Boolean) as GraphNode[];
+
+    const groups: Record<NodeType, GraphNode[]> = {
+      victim: [],
+      l1: [],
+      l2: [],
+      l3: [],
+    };
+
+    parsed.forEach((node) => {
+      groups[node.type].push(node);
+    });
+
+    const positions: Record<NodeType, number> = {
+      victim: 10,
+      l1: 32,
+      l2: 57,
+      l3: 83,
+    };
+
+    (["l1", "l2", "l3"] as NodeType[]).forEach((type) => {
+      const group = groups[type];
+
+      group.forEach((node, index) => {
+        const spacing = 72 / Math.max(group.length, 1);
+
+        node.x = positions[type];
+        node.y = 14 + spacing * (index + 0.5);
+      });
+    });
+
+    return [victim, ...parsed];
+  }, [rawNodes, account, data]);
+
+  const edges: GraphEdge[] = useMemo(() => {
+    return rawEdges
+      .map((item: any) => {
+        const from =
+          item.from ||
+          item.source ||
+          item.sender ||
+          item.sender_account;
+
+        const to =
+          item.to ||
+          item.target ||
+          item.receiver ||
+          item.receiver_account;
+
+        if (!from || !to) return null;
+
+        return {
+          from,
+          to,
+          amount: money(item.amount),
+          time:
+            item.timestamp ||
+            item.time ||
+            item.minutes ||
+            "",
+        };
+      })
+      .filter(Boolean) as GraphEdge[];
+  }, [rawEdges]);
+
+  const selectedNode =
+    nodes.find((node) => node.id === selected) || nodes[0];
+
+  const getNode = (id: string) =>
+    nodes.find((node) => node.id === id);
+
+  const reset = () => {
+    setSelected(account);
+    setZoom(1);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex h-full min-h-[520px] items-center justify-center bg-[#f8fafc]">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-cyan-500" />
+
+          <p className="mt-4 text-sm font-bold text-slate-500">
+            Building transaction graph...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-full min-h-[520px] items-center justify-center bg-[#f8fafc]">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+          <CircleAlert className="mx-auto text-red-500" />
+
+          <p className="mt-3 text-sm font-bold text-red-700">
+            {error}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-full min-h-[520px] overflow-hidden bg-[#f8fafc]">
+
+      {/* BACKGROUND GRID */}
+
+      <div
+        className="absolute inset-0 opacity-70"
+        style={{
+          backgroundImage:
+            "linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px)",
+          backgroundSize: "38px 38px",
+        }}
+      />
+
+      {/* HEADER */}
+
+      <div className="absolute left-5 top-5 z-20 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
+
+        <div className="flex items-center gap-2">
+          <Shield size={17} className="text-cyan-600" />
+
+          <span className="text-xs font-black text-slate-800">
+            LIVE MONEY TRAIL
+          </span>
+
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+        </div>
+
+        <p className="mt-1 font-mono text-[11px] text-slate-400">
+          {account}
+        </p>
+      </div>
+
+      {/* GRAPH CONTROLS */}
+
+      <div className="absolute right-5 top-5 z-20 flex gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
+
+        <button
+          onClick={() =>
+            setZoom((z) => Math.min(1.5, z + 0.1))
+          }
+          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+        >
+          <Plus size={17} />
+        </button>
+
+        <button
+          onClick={() =>
+            setZoom((z) => Math.max(0.7, z - 0.1))
+          }
+          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+        >
+          <Minus size={17} />
+        </button>
+
+        <button
+          onClick={reset}
+          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+        >
+          <RotateCcw size={17} />
+        </button>
+
+        <button
+          onClick={() => setZoom(1.2)}
+          className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+        >
+          <Maximize2 size={17} />
+        </button>
+
+      </div>
+
+      {/* GRAPH */}
+
+      <div
+        className="absolute inset-0 origin-center transition-transform duration-300"
+        style={{
+          transform: `scale(${zoom})`,
+        }}
+      >
+
+        <svg
+          className="absolute inset-0 h-full w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+
+          {edges.map((edge, index) => {
+            const source = getNode(edge.from);
+            const target = getNode(edge.to);
+
+            if (!source || !target) return null;
+
+            return (
+              <g key={`${edge.from}-${edge.to}-${index}`}>
+
+                <line
+                  x1={source.x}
+                  y1={source.y}
+                  x2={target.x}
+                  y2={target.y}
+                  stroke={colors[target.type]}
+                  strokeOpacity="0.18"
+                  strokeWidth="1"
+                  vectorEffect="non-scaling-stroke"
+                />
+
+                <line
+                  x1={source.x}
+                  y1={source.y}
+                  x2={target.x}
+                  y2={target.y}
+                  stroke={colors[target.type]}
+                  strokeOpacity="0.65"
+                  strokeWidth="0.7"
+                  strokeDasharray="5 5"
+                  vectorEffect="non-scaling-stroke"
+                />
+
+                <circle
+                  r="0.8"
+                  fill={colors[target.type]}
+                >
+                  <animateMotion
+                    dur={`${2.2 + index * 0.2}s`}
+                    repeatCount="indefinite"
+                    path={`M ${source.x} ${source.y} L ${target.x} ${target.y}`}
+                  />
+                </circle>
+
+                <text
+                  x={(source.x + target.x) / 2}
+                  y={(source.y + target.y) / 2 - 2}
+                  fill="#475569"
+                  fontSize="2"
+                  fontWeight="700"
+                  textAnchor="middle"
+                >
+                  {edge.amount}
+                </text>
+
+              </g>
+            );
+          })}
+
+        </svg>
+
+        {/* NODES */}
+
+        {nodes.map((node) => {
+          const active = selected === node.id;
+
+          return (
+            <button
+              key={node.id}
+              onClick={() => setSelected(node.id)}
+              className="absolute -translate-x-1/2 -translate-y-1/2 text-left"
+              style={{
+                left: `${node.x}%`,
+                top: `${node.y}%`,
+              }}
+            >
+
+              <div
+                className={`relative flex h-[64px] w-[64px] items-center justify-center rounded-full border-[3px] bg-white shadow-md transition ${
+                  active
+                    ? "scale-110 shadow-lg"
+                    : "hover:scale-105"
+                }`}
+                style={{
+                  borderColor: colors[node.type],
+                }}
+              >
+
+                <div
+                  className="flex h-10 w-10 items-center justify-center rounded-full"
+                  style={{
+                    background: `${colors[node.type]}15`,
+                    color: colors[node.type],
+                  }}
+                >
+                  {node.type === "l3" ? (
+                    <Wallet size={19} />
+                  ) : (
+                    <Shield size={19} />
+                  )}
+                </div>
+
+              </div>
+
+              {/* NODE LABEL */}
+
+              <div
+                className={`absolute left-1/2 top-[72px] -translate-x-1/2 whitespace-nowrap rounded-lg border bg-white px-3 py-2 shadow-sm ${
+                  active
+                    ? "border-cyan-300"
+                    : "border-slate-200"
+                }`}
+              >
+
+                <div
+                  className="text-[9px] font-black tracking-wide"
+                  style={{
+                    color: colors[node.type],
+                  }}
+                >
+                  {labels[node.type]}
+                </div>
+
+                <div className="mt-0.5 font-mono text-[11px] font-bold text-slate-800">
+                  {node.label.length > 18
+                    ? `${node.label.slice(0, 7)}...${node.label.slice(-5)}`
+                    : node.label}
+                </div>
+
+                <div className="mt-1 text-[10px] font-bold text-slate-500">
+                  {node.balance}
+
+                  {node.risk > 0 && (
+                    <span className="ml-2 text-red-500">
+                      Risk {node.risk}
+                    </span>
+                  )}
+                </div>
+
+              </div>
+
+            </button>
+          );
+        })}
+
+      </div>
+
+      {/* SELECTED ACCOUNT PANEL */}
+
+      {selectedNode && (
+        <div className="absolute bottom-5 left-5 z-20 w-[280px] rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+
+          <div className="flex items-start justify-between">
+
+            <div>
+              <p
+                className="text-[10px] font-black"
+                style={{
+                  color: colors[selectedNode.type],
+                }}
+              >
+                {labels[selectedNode.type]}
+              </p>
+
+              <p className="mt-1 font-mono text-sm font-black text-slate-900">
+                {selectedNode.label}
+              </p>
+            </div>
+
+            {selectedNode.risk > 0 && (
+              <div className="rounded-lg bg-red-50 px-2 py-1 text-[10px] font-black text-red-600">
+                RISK {selectedNode.risk}
+              </div>
+            )}
+
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2">
+
+            <div className="rounded-lg bg-slate-50 p-3">
+              <p className="text-[9px] font-black uppercase text-slate-400">
+                Balance
+              </p>
+
+              <p className="mt-1 text-sm font-black text-slate-800">
+                {selectedNode.balance}
+              </p>
+            </div>
+
+            <div className="rounded-lg bg-slate-50 p-3">
+              <p className="text-[9px] font-black uppercase text-slate-400">
+                Layer
+              </p>
+
+              <p className="mt-1 text-sm font-black text-slate-800">
+                {selectedNode.type === "victim"
+                  ? "SOURCE"
+                  : selectedNode.type.toUpperCase()}
+              </p>
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
+      {/* LEGEND */}
+
+      <div className="absolute bottom-5 right-5 z-20 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur">
+
+        <div className="flex gap-4">
+
+          {(
+            [
+              ["victim", "Victim"],
+              ["l1", "L1"],
+              ["l2", "L2"],
+              ["l3", "L3"],
+            ] as [NodeType, string][]
+          ).map(([type, label]) => (
+            <div
+              key={type}
+              className="flex items-center gap-1.5"
+            >
+
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{
+                  background: colors[type],
+                }}
+              />
+
+              <span className="text-[10px] font-bold text-slate-500">
+                {label}
+              </span>
+
+            </div>
+          ))}
+
+        </div>
+
+      </div>
+
+    </div>
+  );
+}

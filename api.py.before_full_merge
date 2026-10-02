@@ -1,0 +1,417 @@
+from pathlib import Path
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from config import OUT_DIR
+from flowtrace import FlowStore, trace, account_view, ring_view
+
+# Module A — DuckDB ingestion + indexed account search
+from abhedya_ingest import connect, account_flow
+
+
+app = FastAPI(title="PEHRA Forensics API")
+
+
+# ---------------------------------------------------------
+# CORS
+# ---------------------------------------------------------
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ---------------------------------------------------------
+# PATHS
+# ---------------------------------------------------------
+
+BASE_DIR = Path(__file__).resolve().parent
+
+DUCKDB_FILE = BASE_DIR / "abhedya.duckdb"
+CASES_FILE = Path(OUT_DIR) / "cases.csv"
+
+
+# ---------------------------------------------------------
+# DATASTORE — MODULE B/C/D
+# ---------------------------------------------------------
+
+try:
+    store = FlowStore()
+    print("PEHRA DATASTORE LOADED")
+except Exception as e:
+    store = None
+    print("DATASTORE LOAD FAILED:", e)
+
+
+# ---------------------------------------------------------
+# DATASTORE — MODULE A / DUCKDB
+# ---------------------------------------------------------
+
+try:
+    if DUCKDB_FILE.exists():
+        duckdb_conn = connect(
+            str(DUCKDB_FILE),
+            read_only=True,
+        )
+        print("PEHRA DUCKDB LOADED")
+    else:
+        duckdb_conn = None
+        print("DUCKDB FILE NOT FOUND:", DUCKDB_FILE)
+
+except Exception as e:
+    duckdb_conn = None
+    print("DUCKDB LOAD FAILED:", e)
+
+
+# ---------------------------------------------------------
+# HELPERS
+# ---------------------------------------------------------
+
+def require_store():
+    if store is None:
+        raise HTTPException(
+            status_code=503,
+            detail="PEHRA datastore is not loaded",
+        )
+
+
+def require_duckdb():
+    if duckdb_conn is None:
+        raise HTTPException(
+            status_code=503,
+            detail="PEHRA DuckDB database is not loaded",
+        )
+
+
+def load_cases():
+    if not CASES_FILE.exists():
+        raise HTTPException(
+            status_code=503,
+            detail="Case database is not available",
+        )
+
+    try:
+        return pd.read_csv(CASES_FILE)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to read case database: {e}",
+        )
+
+
+# ---------------------------------------------------------
+# ROOT
+# ---------------------------------------------------------
+
+@app.get("/")
+def root():
+    return {
+        "service": "PEHRA Forensics API",
+        "status": "online",
+        "modules": {
+            "module_a_duckdb": duckdb_conn is not None,
+            "module_b_detection": store is not None,
+            "module_c_trace": store is not None,
+            "module_d_case_evidence": store is not None,
+        },
+    }
+
+
+# ---------------------------------------------------------
+# HEALTH
+# ---------------------------------------------------------
+
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "duckdb": duckdb_conn is not None,
+        "flowstore": store is not None,
+    }
+
+
+# ---------------------------------------------------------
+# MODULE A — ACCOUNT HISTORICAL FLOW
+# ---------------------------------------------------------
+
+@app.get("/account-flow/{account}")
+def get_account_flow(
+    account: str,
+    limit: int = 200,
+):
+    """
+    Module A indexed historical account search.
+
+    Searches both incoming and outgoing transactions
+    using DuckDB indexes.
+    """
+
+    require_duckdb()
+
+    account = account.strip().upper()
+
+    if not account:
+        raise HTTPException(
+            status_code=400,
+            detail="Account ID cannot be empty",
+        )
+
+    if limit < 1:
+        limit = 1
+
+    if limit > 1000:
+        limit = 1000
+
+    try:
+        result = account_flow(
+            duckdb_conn,
+            account,
+            limit=limit,
+        )
+
+        if not result:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Account {account} not found",
+            )
+
+        return {
+            "ok": True,
+            "account": account,
+            "source": "Module A / DuckDB",
+            "limit": limit,
+            "result": result,
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        print("ACCOUNT FLOW ERROR:", e)
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to query account history: {e}",
+        )
+
+
+# ---------------------------------------------------------
+# TRACE — MODULE B/C
+# ---------------------------------------------------------
+
+@app.get("/trace/{account}")
+def get_trace(account: str):
+    require_store()
+
+    account = account.strip().upper()
+
+    result = trace(
+        store,
+        account,
+        max_hops=4,
+    )
+
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=404,
+            detail=result.get(
+                "error",
+                "Trace failed",
+            ),
+        )
+
+    return result
+
+
+# ---------------------------------------------------------
+# ACCOUNT INTELLIGENCE
+# ---------------------------------------------------------
+
+@app.get("/account/{account}")
+def get_account(account: str):
+    require_store()
+
+    account = account.strip().upper()
+
+    result = account_view(
+        store,
+        account,
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Account {account} not found",
+        )
+
+    return result
+
+
+# ---------------------------------------------------------
+# RING NETWORK
+# ---------------------------------------------------------
+
+@app.get("/ring/{account}")
+def get_ring(account: str):
+    require_store()
+
+    account = account.strip().upper()
+
+    result = ring_view(
+        store,
+        account,
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Account {account} not found",
+        )
+
+    return result
+
+
+# ---------------------------------------------------------
+# CASE EVIDENCE
+# ---------------------------------------------------------
+
+@app.get("/case/{account}")
+def get_case(account: str):
+    require_store()
+
+    account = account.strip().upper()
+
+    cases = load_cases()
+
+    if "victim" not in cases.columns:
+        raise HTTPException(
+            status_code=500,
+            detail="cases.csv does not contain victim column",
+        )
+
+    match = cases[
+        cases["victim"]
+        .astype(str)
+        .str.upper()
+        == account
+    ]
+
+    if match.empty:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No case found for victim {account}",
+        )
+
+    row = match.iloc[0]
+
+    # Reuse the exact same trace engine.
+    # This guarantees that the graph and case evidence
+    # are generated from the same investigation result.
+    result = trace(
+        store,
+        account,
+        max_hops=4,
+    )
+
+    if not result.get("ok"):
+        raise HTTPException(
+            status_code=404,
+            detail=result.get(
+                "error",
+                "Unable to build case trace",
+            ),
+        )
+
+    return {
+        "case": {
+            "case_id": str(
+                row.get(
+                    "case_id",
+                    "",
+                )
+            ),
+            "victim": str(
+                row.get(
+                    "victim",
+                    account,
+                )
+            ),
+            "siphoned": float(
+                row.get(
+                    "siphoned",
+                    0,
+                )
+            ),
+            "first_transfer": str(
+                row.get(
+                    "first_transfer",
+                    "",
+                )
+            ),
+            "last_transfer": str(
+                row.get(
+                    "last_transfer",
+                    "",
+                )
+            ),
+            "accounts_in_trail": int(
+                row.get(
+                    "accounts_in_trail",
+                    0,
+                )
+            ),
+            "transactions": int(
+                row.get(
+                    "transactions",
+                    0,
+                )
+            ),
+            "L1": int(
+                row.get(
+                    "L1",
+                    0,
+                )
+            ),
+            "L2": int(
+                row.get(
+                    "L2",
+                    0,
+                )
+            ),
+            "L3": int(
+                row.get(
+                    "L3",
+                    0,
+                )
+            ),
+            "sub_rings": int(
+                row.get(
+                    "sub_rings",
+                    0,
+                )
+            ),
+            "total_to_freeze": float(
+                row.get(
+                    "total_to_freeze",
+                    0,
+                )
+            ),
+        },
+
+        "trace": result,
+
+        "freeze_list": result.get(
+            "freeze_list",
+            [],
+        ),
+    }

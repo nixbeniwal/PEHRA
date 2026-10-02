@@ -1,0 +1,742 @@
+cat > app/page.tsx <<'EOF'
+"use client";
+
+import { useEffect, useState } from "react";
+import TransactionGraph from "@/components/investigation/TransactionGraph";
+import {
+  Activity,
+  AlertTriangle,
+  Banknote,
+  Clock3,
+  Download,
+  FileText,
+  Network,
+  Search,
+  Shield,
+  ShieldAlert,
+  Target,
+  Users,
+  Wallet,
+  Zap,
+} from "lucide-react";
+
+const API = "http://127.0.0.1:8000";
+
+type Node = {
+  account: string;
+  bank: string;
+  ifsc: string;
+  hop: number;
+  layer: string;
+  layer_by_hop: string;
+  risk: number;
+  role: string;
+  received: number;
+  forwarded: number;
+  held: number;
+  first_seen: string | null;
+  reasons: string;
+};
+
+type Edge = {
+  row: number;
+  txn_id: string;
+  source: string;
+  target: string;
+  amount: number;
+  traced_amount: number;
+  timestamp: string;
+  mode: string;
+  narration: string;
+  source_ifsc: string;
+  target_ifsc: string;
+  ip: string;
+  device: string;
+  hop: number;
+};
+
+type Trace = {
+  ok: boolean;
+  victim: string;
+  max_hops: number;
+  summary: {
+    total_siphoned: number;
+    first_transfer: string;
+    last_transfer: string;
+    accounts_in_trail: number;
+    transactions: number;
+    total_to_freeze: number;
+    layer_mismatch: number;
+  };
+  layers: Record<string, { accounts: number; received: number }>;
+  nodes: Node[];
+  edges: Edge[];
+  freeze_list: Node[];
+};
+
+function money(n = 0) {
+  return `₹${n.toLocaleString("en-IN", {
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function compact(n = 0) {
+  if (n >= 10000000) return `₹${(n / 10000000).toFixed(1)}Cr`;
+  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+  if (n >= 1000) return `₹${(n / 1000).toFixed(1)}K`;
+  return money(n);
+}
+
+function layerColor(layer: string) {
+  if (layer === "L3")
+    return "border-red-200 bg-red-50 text-red-700";
+  if (layer === "L2")
+    return "border-amber-200 bg-amber-50 text-amber-700";
+  if (layer === "L1")
+    return "border-cyan-200 bg-cyan-50 text-cyan-700";
+  return "border-slate-200 bg-slate-50 text-slate-600";
+}
+
+function riskColor(risk: number) {
+  if (risk >= 90) return "text-red-600";
+  if (risk >= 70) return "text-amber-600";
+  return "text-emerald-600";
+}
+
+function Metric({
+  title,
+  value,
+  icon: Icon,
+  tone,
+}: {
+  title: string;
+  value: string;
+  icon: any;
+  tone: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div
+        className={`mb-4 flex h-10 w-10 items-center justify-center rounded-xl ${tone}`}
+      >
+        <Icon size={18} />
+      </div>
+
+      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+        {title}
+      </p>
+
+      <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+export default function Home() {
+  const [account, setAccount] = useState("SBIN10000294");
+  const [data, setData] = useState<Trace | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function trace(value = account) {
+    const target = value.trim();
+    if (!target) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await fetch(
+        `${API}/trace/${encodeURIComponent(target)}`,
+        { cache: "no-store" }
+      );
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json?.detail || "Trace failed");
+      }
+
+      setData(json);
+      setAccount(target);
+    } catch (e) {
+      setData(null);
+      setError(
+        e instanceof Error
+          ? e.message
+          : "Unable to connect to PEHRA engine."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    trace("SBIN10000294");
+  }, []);
+
+  function exportTrace() {
+    if (!data) return;
+
+    const blob = new Blob(
+      [JSON.stringify(data, null, 2)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = `pehra-trace-${data.victim}.json`;
+    a.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  const l1 =
+    data?.nodes.filter((n) => n.hop === 1).length ?? 0;
+
+  const l2 =
+    data?.nodes.filter((n) => n.hop === 2).length ?? 0;
+
+  const l3 =
+    data?.nodes.filter((n) => n.hop >= 3).length ?? 0;
+
+  const highestRisk = data?.nodes.length
+    ? [...data.nodes].sort((a, b) => b.risk - a.risk)[0]
+    : null;
+
+  return (
+    <main className="min-h-screen bg-[#f4f7fa] text-slate-900">
+      {/* TOP BAR */}
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
+        <div className="flex h-[72px] items-center justify-between px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900">
+              <Shield className="text-cyan-300" size={21} />
+            </div>
+
+            <div>
+              <div className="text-lg font-bold tracking-tight">
+                PEHRA
+              </div>
+
+              <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                Digital Forensics Command Center
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 sm:flex">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <span className="text-[10px] font-bold text-emerald-700">
+                LOCAL ENGINE ONLINE
+              </span>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-[10px] text-slate-500">
+              OFFLINE-FIRST
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-[1700px] px-5 py-7 lg:px-8">
+        {/* HEADER */}
+        <section className="mb-7 flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.22em] text-cyan-700">
+              <Target size={14} />
+              Law Enforcement Intelligence
+            </div>
+
+            <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
+              Investigation Command Center
+            </h1>
+
+            <p className="mt-2 max-w-3xl text-sm text-slate-500">
+              Trace suspicious fund movement, identify mule
+              layers and isolate terminal accounts.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <Activity size={16} className="text-emerald-500" />
+
+            <div>
+              <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                Trace Engine
+              </div>
+              <div className="font-mono text-xs font-bold">
+                4-HOP / LOCAL
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SEARCH */}
+        <section className="mb-7 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-col gap-3 lg:flex-row">
+            <div className="relative flex-1">
+              <Search
+                size={18}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+
+              <input
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") trace();
+                }}
+                placeholder="Enter victim account..."
+                className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-4 font-mono text-sm font-semibold outline-none transition focus:border-cyan-400 focus:bg-white focus:ring-4 focus:ring-cyan-50"
+              />
+            </div>
+
+            <button
+              onClick={() => trace()}
+              disabled={loading}
+              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-8 text-sm font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
+            >
+              <Zap size={16} />
+              {loading ? "TRACING..." : "TRACE NETWORK"}
+            </button>
+
+            <button
+              onClick={exportTrace}
+              disabled={!data}
+              className="flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+            >
+              <Download size={16} />
+              Export
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
+            <span>Quick trace:</span>
+
+            <button
+              onClick={() => trace("SBIN10000294")}
+              className="rounded-md bg-cyan-50 px-2 py-1 font-mono font-bold text-cyan-700 hover:bg-cyan-100"
+            >
+              SBIN10000294
+            </button>
+
+            <span>• Local datastore ready</span>
+          </div>
+
+          {error && (
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+              <AlertTriangle size={15} />
+              {error}
+            </div>
+          )}
+        </section>
+
+        {/* KPI */}
+        {data && (
+          <>
+            <section className="mb-7 grid grid-cols-2 gap-4 xl:grid-cols-6">
+              <Metric
+                title="Funds Siphoned"
+                value={compact(data.summary.total_siphoned)}
+                icon={Banknote}
+                tone="bg-red-50 text-red-600"
+              />
+
+              <Metric
+                title="Accounts in Trail"
+                value={String(data.summary.accounts_in_trail)}
+                icon={Users}
+                tone="bg-cyan-50 text-cyan-600"
+              />
+
+              <Metric
+                title="Transactions"
+                value={String(data.summary.transactions)}
+                icon={Activity}
+                tone="bg-blue-50 text-blue-600"
+              />
+
+              <Metric
+                title="L1 Collectors"
+                value={String(l1)}
+                icon={Network}
+                tone="bg-cyan-50 text-cyan-600"
+              />
+
+              <Metric
+                title="L2 Distributors"
+                value={String(l2)}
+                icon={Network}
+                tone="bg-amber-50 text-amber-600"
+              />
+
+              <Metric
+                title="L3 Terminals"
+                value={String(l3)}
+                icon={Wallet}
+                tone="bg-red-50 text-red-600"
+              />
+            </section>
+
+            {/* CASE */}
+            <section className="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
+                  Active Investigation
+                </p>
+
+                <div className="mt-1 flex flex-wrap items-center gap-3">
+                  <h2 className="font-mono text-xl font-bold">
+                    {data.victim}
+                  </h2>
+
+                  <span className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[10px] font-bold text-red-700">
+                    SUSPICIOUS FUND TRAIL
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <Info
+                  label="FIRST TRANSFER"
+                  value={data.summary.first_transfer}
+                />
+
+                <Info
+                  label="LAST TRANSFER"
+                  value={data.summary.last_transfer}
+                />
+              </div>
+            </section>
+
+            {/* GRAPH */}
+            <section className="mb-7 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="flex flex-col justify-between gap-3 border-b border-slate-200 px-5 py-4 lg:flex-row lg:items-center">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Network size={18} className="text-cyan-600" />
+
+                    <h2 className="text-base font-bold">
+                      Live Money Trail
+                    </h2>
+
+                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold text-emerald-700">
+                      LIVE DATA
+                    </span>
+                  </div>
+
+                  <p className="mt-1 text-xs text-slate-400">
+                    Victim → L1 collector → L2 distributor → L3 terminal
+                  </p>
+                </div>
+
+                <div className="flex gap-3 text-[10px] font-semibold text-slate-500">
+                  <Legend color="bg-cyan-500" text="VICTIM / L1" />
+                  <Legend color="bg-amber-500" text="L2" />
+                  <Legend color="bg-red-500" text="L3" />
+                </div>
+              </div>
+
+              <div className="h-[600px] min-h-[500px]">
+                <TransactionGraph account={data.victim} />
+              </div>
+            </section>
+
+            {/* RISK + TIMELINE */}
+            <section className="mb-7 grid gap-6 xl:grid-cols-[0.85fr_1.5fr]">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="mb-5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      MODULE B
+                    </p>
+                    <h2 className="mt-1 font-bold">
+                      Risk Intelligence
+                    </h2>
+                  </div>
+
+                  <ShieldAlert className="text-red-500" size={19} />
+                </div>
+
+                {highestRisk ? (
+                  <>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <p className="text-[9px] font-bold uppercase text-slate-400">
+                        Highest Risk Account
+                      </p>
+
+                      <p className="mt-1 font-mono text-sm font-bold">
+                        {highestRisk.account}
+                      </p>
+
+                      <div className="mt-5 flex items-end justify-between">
+                        <span className="text-xs text-slate-400">
+                          Mule Risk Index
+                        </span>
+
+                        <span
+                          className={`text-3xl font-bold ${riskColor(
+                            highestRisk.risk
+                          )}`}
+                        >
+                          {highestRisk.risk.toFixed(1)}
+                        </span>
+                      </div>
+
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className="h-full rounded-full bg-red-500"
+                          style={{
+                            width: `${Math.min(
+                              highestRisk.risk,
+                              100
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-4 space-y-2 text-xs text-slate-600">
+                      <div>✓ Rapid fund propagation</div>
+                      <div>✓ Multi-layer movement</div>
+                      <div>✓ Terminal account indicators</div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-400">
+                    No risk data.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="mb-5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      PROPAGATION
+                    </p>
+                    <h2 className="mt-1 font-bold">
+                      Transaction Timeline
+                    </h2>
+                  </div>
+
+                  <Clock3 className="text-cyan-600" size={19} />
+                </div>
+
+                <div className="max-h-[320px] space-y-2 overflow-y-auto">
+                  {data.edges.map((edge, i) => (
+                    <div
+                      key={`${edge.txn_id}-${i}`}
+                      className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 hover:bg-slate-50"
+                    >
+                      <div
+                        className={`h-3 w-3 shrink-0 rounded-full ${
+                          edge.hop === 1
+                            ? "bg-cyan-500"
+                            : edge.hop === 2
+                              ? "bg-amber-500"
+                              : "bg-red-500"
+                        }`}
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <div className="font-mono text-[11px] font-bold">
+                          {edge.source} → {edge.target}
+                        </div>
+
+                        <div className="mt-1 text-[10px] text-slate-400">
+                          {edge.timestamp} • {edge.mode}
+                        </div>
+                      </div>
+
+                      <div className="font-mono text-xs font-bold">
+                        {compact(edge.amount)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* EVIDENCE + FREEZE */}
+            <section className="mb-8 grid gap-6 xl:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="mb-5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      EVIDENCE CHAIN
+                    </p>
+                    <h2 className="mt-1 font-bold">
+                      Transaction Evidence
+                    </h2>
+                  </div>
+
+                  <FileText className="text-cyan-600" size={19} />
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-left">
+                    <thead className="bg-slate-50">
+                      <tr className="text-[9px] font-bold uppercase text-slate-400">
+                        <th className="px-3 py-3">Transaction</th>
+                        <th className="px-3 py-3">Amount</th>
+                        <th className="px-3 py-3">Mode</th>
+                        <th className="px-3 py-3">Hop</th>
+                      </tr>
+                    </thead>
+
+                    <tbody className="divide-y divide-slate-100">
+                      {data.edges.slice(0, 10).map((edge) => (
+                        <tr
+                          key={`${edge.txn_id}-${edge.row}`}
+                          className="text-xs"
+                        >
+                          <td className="px-3 py-3 font-mono font-semibold">
+                            {edge.txn_id}
+                          </td>
+
+                          <td className="px-3 py-3 font-mono font-bold">
+                            {money(edge.amount)}
+                          </td>
+
+                          <td className="px-3 py-3 text-slate-500">
+                            {edge.mode}
+                          </td>
+
+                          <td className="px-3 py-3">
+                            <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[9px]">
+                              H{edge.hop}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="mb-5 flex items-center justify-between">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      ENFORCEMENT
+                    </p>
+                    <h2 className="mt-1 font-bold">
+                      Recommended Freeze Accounts
+                    </h2>
+                  </div>
+
+                  <ShieldAlert className="text-red-500" size={19} />
+                </div>
+
+                <div className="space-y-2">
+                  {data.freeze_list.map((node) => (
+                    <div
+                      key={node.account}
+                      className="flex items-center justify-between rounded-xl border border-red-100 bg-red-50/60 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-mono text-xs font-bold">
+                          {node.account}
+                        </div>
+
+                        <div className="mt-1 text-[10px] text-slate-500">
+                          {node.bank} • {node.ifsc}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="font-mono text-xs font-bold text-red-700">
+                          {compact(node.held)}
+                        </div>
+
+                        <div className="text-[9px] font-bold text-red-500">
+                          HOLD
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* FOOTER */}
+            <footer className="border-t border-slate-200 py-5 text-[10px] text-slate-400">
+              <div className="flex justify-between">
+                <span>PEHRA • Digital Forensics Intelligence</span>
+                <span className="font-mono">
+                  LOCAL COMPUTE • NO CLOUD DEPENDENCY
+                </span>
+              </div>
+            </footer>
+          </>
+        )}
+
+        {!data && !loading && !error && (
+          <div className="flex min-h-[400px] items-center justify-center rounded-2xl border border-slate-200 bg-white">
+            <div className="text-center">
+              <Shield className="mx-auto mb-4 text-cyan-500" size={42} />
+              <h2 className="text-xl font-bold">
+                Ready for investigation
+              </h2>
+              <p className="mt-2 text-sm text-slate-400">
+                Enter a victim account to trace the network.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {loading && (
+          <div className="flex min-h-[400px] items-center justify-center rounded-2xl border border-slate-200 bg-white">
+            <div className="text-center">
+              <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-cyan-500" />
+              <p className="font-mono text-xs font-bold text-cyan-700">
+                TRACING NETWORK...
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function Info({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+      <div className="text-[8px] font-bold text-slate-400">
+        {label}
+      </div>
+      <div className="mt-1 font-mono text-[10px] font-semibold text-slate-700">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function Legend({
+  color,
+  text,
+}: {
+  color: string;
+  text: string;
+}) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={`h-2 w-2 rounded-full ${color}`} />
+      {text}
+    </span>
+  );
+}
+EOF

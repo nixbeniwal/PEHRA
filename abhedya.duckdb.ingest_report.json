@@ -1,0 +1,40 @@
+{
+  "rows_loaded": 2000000,
+  "distinct_accounts": 24873,
+  "total_seconds": 12.83,
+  "target_seconds": 60,
+  "meets_60s_target": true,
+  "peak_rss_mb": 1473,
+  "step_seconds": {
+    "load + normalize": 3.54,
+    "add signal count": 0.08,
+    "account rollup": 0.88,
+    "index sender_acct": 2.38,
+    "index receiver_acct": 1.68,
+    "index txn_id": 3.06,
+    "index accounts": 0.02
+  },
+  "data_quality": {
+    "rows": 2000000,
+    "distinct_txn_ids": 1997748,
+    "bad_accounts": 0,
+    "bad_ifsc": 0,
+    "self_transfers": 0,
+    "bad_ip": 0,
+    "unknown_modes": 0,
+    "ts_min": "2026-09-15 00:00:00",
+    "ts_max": "2026-09-29 23:59:58",
+    "amt_min": "50.00",
+    "amt_max": "499823.99"
+  },
+  "payment_modes": {
+    "NEFT": 199134,
+    "RTGS": 59823,
+    "IMPS": 441199,
+    "UPI": 1299844
+  },
+  "ip_zones": {
+    "DOMESTIC": 1997346,
+    "FOREIGN_PROXY": 2654
+  }
+}
