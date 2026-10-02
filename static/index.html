@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pehra</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --ink:#1f2937; --mute:#6b7280; --line:#e5e7eb;
+          --victim:#2563eb; --l1:#eab308; --l2:#f97316; --l3:#dc2626; --mule:#7c3aed; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#111827; color:#fff; padding:14px 24px; }
+  header h1 { margin:0; font-size:20px; }
+  main { padding:16px 24px 40px; max-width:1400px; margin:auto; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+  .kpi, .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .kpi b { display:block; font-size:22px; }
+  .kpi span { color:var(--mute); font-size:12px; }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tabs button { border:1px solid var(--line); background:#fff; padding:8px 16px; border-radius:8px; cursor:pointer; font-size:14px; }
+  .tabs button.on { background:#111827; color:#fff; border-color:#111827; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  select, input { padding:7px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#fff; }
+  button.btn { padding:7px 14px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; }
+  button.btn:disabled { opacity:.4; cursor:default; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; margin-right:12px; font-size:12px; color:var(--mute); }
+  .legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .graph { overflow:auto; background:#fafbfd; border:1px solid var(--line); border-radius:10px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .grid-syn { display:grid; grid-template-columns:minmax(300px,2fr) 3fr; gap:12px; margin-top:12px; }
+  @media (max-width:900px) { .grid2, .grid-syn { grid-template-columns:1fr; } }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; color:var(--mute); font-weight:600; padding:7px 8px; border-bottom:1px solid var(--line); background:#fff; position:sticky; top:0; }
+  td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr.click { cursor:pointer; } tr.click:hover { background:#f3f4f6; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:99px; color:#fff; font-size:11px; font-weight:600; }
+  .bar { height:8px; border-radius:4px; background:#e5e7eb; width:80px; display:inline-block; vertical-align:middle; margin-right:6px; }
+  .bar i { display:block; height:100%; border-radius:4px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+  .stats div { background:#f9fafb; border-radius:8px; padding:8px 10px; }
+  .stats b { display:block; font-size:16px; } .stats span { color:var(--mute); font-size:12px; }
+  .note { color:var(--mute); font-size:12px; margin-top:10px; }
+  .err { color:#b91c1c; padding:8px 0; }
+  #drawer { position:fixed; top:0; right:-560px; width:540px; max-width:100%; height:100%; background:#fff; border-left:1px solid var(--line);
+            box-shadow:-6px 0 20px rgba(0,0,0,.12); padding:18px; overflow:auto; transition:right .2s; z-index:10; }
+  #drawer.open { right:0; }
+  #drawer .close { float:right; border:0; background:none; font-size:22px; cursor:pointer; }
+  .reasons li { margin-bottom:4px; }
+  .scroll { max-height:380px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pehra</h1>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="tabs">
+    <button class="on" data-tab="flow">Money flow</button>
+    <button data-tab="flagged">Flagged accounts</button>
+    <button data-tab="syn">Syndicates</button>
+  </div>
+
+  <!-- TAB 1: money flow -->
+  <section id="tab-flow">
+    <div class="card">
+      <div class="row">
+        <label for="victim"><b>Victim account</b></label>
+        <select id="victim" style="min-width:320px"></select>
+        <span class="legend">
+          <span><i style="background:var(--victim)"></i>Victim</span>
+          <span><i style="background:var(--l1)"></i>L1</span>
+          <span><i style="background:var(--l2)"></i>L2</span>
+          <span><i style="background:var(--l3)"></i>L3 (cash-out)</span>
+        </span>
+      </div>
+      <div id="flowErr" class="err"></div>
+      <div class="graph" id="graph"></div>
+      <div class="note">Click any account box for its risk reasons and timeline. Thick box border = money still held there.
+        "Held" is an upper bound: L3 money may already be withdrawn.</div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3 style="margin-top:0">Case summary</h3><div class="stats" id="summary"></div></div>
+      <div class="card"><h3 style="margin-top:0">Freeze list (most money first)</h3>
+        <div class="scroll"><table id="freeze"></table></div></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: flagged accounts -->
+  <section id="tab-flagged" style="display:none">
+    <div class="card">
+      <div class="row">
+        <input id="q" placeholder="Search account or bank..." style="min-width:240px">
+        <select id="role"><option value="">All roles</option><option>L1</option><option>L2</option><option>L3</option></select>
+        <label>Min risk <input id="minrisk" type="number" value="50" min="0" max="100" style="width:70px"></label>
+        <span id="pageinfo" style="color:var(--mute)"></span>
+        <button class="btn" id="prev">Prev</button>
+        <button class="btn" id="next">Next</button>
+      </div>
+      <div id="flagErr" class="err"></div>
+      <div class="scroll" style="max-height:620px"><table id="flagtable"></table></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: syndicates -->
+  <section id="tab-syn" style="display:none">
+    <div class="card">
+      <div class="note" style="margin:0">Syndicate = victim cases linked by shared mule accounts and identical A-&gt;B transfers.
+        IP / device evidence is supported by the code, but in this dataset every transaction has a unique IP, so it created no links.</div>
+      <div id="synErr" class="err"></div>
+    </div>
+    <div class="grid-syn">
+      <div class="card"><h3 style="margin-top:0">Syndicates (biggest amount first)</h3>
+        <div class="scroll" style="max-height:640px"><table id="syntable"></table></div></div>
+      <div class="card" id="synDetail">Select a syndicate</div>
+    </div>
+  </section>
+</main>
+
+<!-- account detail drawer -->
+<div id="drawer"><button class="close" onclick="closeDrawer()">&times;</button><div id="drawerBody"></div></div>
+
+<script>
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const COL = { VICTIM:'#2563eb', L1:'#eab308', L2:'#f97316', L3:'#dc2626', MULE:'#7c3aed' };
+
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) {
+    let d = '';
+    try { d = (await r.json()).detail; } catch (e) {}
+    throw new Error(d || ('HTTP ' + r.status));
+  }
+  return r.json();
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+function money(n) {                       // compact rupee format (lakh / crore)
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  n = Number(n);
+  if (n >= 1e7) return '\u20B9' + (n / 1e7).toFixed(2) + ' Cr';
+  if (n >= 1e5) return '\u20B9' + (n / 1e5).toFixed(2) + ' L';
+  return '\u20B9' + Math.round(n).toLocaleString('en-IN');
+}
+function full(n) { return '\u20B9' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function badge(role) { return role ? `<span class="badge" style="background:${COL[role] || '#6b7280'}">${esc(role)}</span>` : ''; }
+
+// ---------- KPI cards ----------
+async function loadKpis() {
+  const s = await api('/stats');
+  let rec = null;
+  try { rec = await api('/recovery'); } catch (e) {}
+  const cards = [
+    [s.flagged.toLocaleString('en-IN'), 'Flagged mule accounts'],
+    [s.victims.toLocaleString('en-IN'), 'Victim cases'],
+  ];
+  if (rec) {
+    cards.push([money(rec.siphoned), 'Total siphoned']);
+    cards.push([money(rec.held_L1 + rec.held_L2), 'Held at L1/L2 (freeze first)']);
+    cards.push([money(rec.held_L3), 'Held at L3 (verify with bank)']);
+  }
+  $('kpis').innerHTML = cards.map(c => `<div class="kpi"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('');
+}
+
+// ---------- tabs ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['flow', 'flagged', 'syn'].forEach(t => $('tab-' + t).style.display = b.dataset.tab === t ? '' : 'none');
+});
+
+// ---------- money flow tab ----------
+async function loadVictims() {
+  const v = await api('/victims?limit=500');
+  $('victim').innerHTML = v.rows.map(r =>
+    `<option value="${esc(r.acc)}">${esc(r.acc)}  -  ${money(r.total_amount)}</option>`).join('');
+  $('victim').onchange = () => traceVictim($('victim').value);
+  if (v.rows.length) traceVictim(v.rows[0].acc);
+}
+
+async function traceVictim(acc) {
+  $('flowErr').textContent = '';
+  try {
+    const res = await api('/trace/' + encodeURIComponent(acc));
+    drawGraph(res);
+    drawSummary(res);
+    drawFreeze(res);
+  } catch (e) {
+    $('flowErr').textContent = 'Trace failed: ' + e.message;
+  }
+}
+
+function drawGraph(res) {
+  const nodes = res.nodes;
+  const NW = 168, NH = 54, GAP = 16, COLW = 250, PADX = 20, PADY = 44;
+
+  // group nodes into columns by hop
+  const cols = {};
+  nodes.forEach(n => (cols[n.hop] = cols[n.hop] || []).push(n));
+  const hops = Object.keys(cols).map(Number).sort((a, b) => a - b);
+  const maxHop = Math.max(...hops);
+  const maxRows = Math.max(...hops.map(h => cols[h].length));
+  const H = PADY * 2 + maxRows * (NH + GAP);
+  const W = PADX * 2 + maxHop * COLW + NW;
+
+  // node positions (each column centred vertically)
+  const pos = {};
+  hops.forEach(h => {
+    const arr = cols[h];
+    const total = arr.length * (NH + GAP) - GAP;
+    const y0 = (H - total) / 2 + 10;
+    arr.forEach((n, i) => { pos[n.account] = { x: PADX + h * COLW, y: y0 + i * (NH + GAP) }; });
+  });
+
+  // aggregate transactions between the same two accounts into one edge
+  const agg = {};
+  res.edges.forEach(e => {
+    const k = e.source + '>' + e.target;
+    const a = agg[k] = agg[k] || { s: e.source, t: e.target, amt: 0, n: 0 };
+    a.amt += e.traced_amount;
+    a.n += 1;
+  });
+  const edges = Object.values(agg).filter(e => pos[e.s] && pos[e.t]);
+  const maxAmt = Math.max(...edges.map(e => e.amt), 1);
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="system-ui,Segoe UI,sans-serif">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9ca3af"/></marker></defs>`;
+
+  // column headers
+  const names = ['Victim', 'Hop 1 (L1)', 'Hop 2 (L2)', 'Hop 3 (L3)', 'Hop 4'];
+  hops.forEach(h => {
+    svg += `<text x="${PADX + h * COLW + NW / 2}" y="22" text-anchor="middle" font-size="12" fill="#6b7280" font-weight="600">${names[h] || 'Hop ' + h}</text>`;
+  });
+
+  // edges (curves), thickness by amount
+  const showLabels = edges.length <= 40;
+  edges.forEach(e => {
+    const a = pos[e.s], b = pos[e.t];
+    const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2;
+    const dx = Math.max(40, Math.abs(x2 - x1) / 2);
+    const w = 1 + 7 * Math.sqrt(e.amt / maxAmt);
+    svg += `<path d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" fill="none" stroke="#9ca3af" stroke-opacity=".75"
+              stroke-width="${w.toFixed(1)}" marker-end="url(#arr)"><title>${esc(e.s)} -> ${esc(e.t)}: ${full(e.amt)} (${e.n} txn)</title></path>`;
+    if (showLabels) {
+      svg += `<text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 4}" text-anchor="middle" font-size="11" fill="#374151"
+                stroke="#fafbfd" stroke-width="3" paint-order="stroke">${money(e.amt)}</text>`;
+    }
+  });
+
+  // nodes
+  nodes.forEach(n => {
+    const p = pos[n.account];
+    const c = COL[n.layer] || '#6b7280';
+    const holding = n.layer !== 'VICTIM' && n.held >= 1;
+    svg += `<g data-acc="${esc(n.account)}" style="cursor:pointer">
+      <rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="8" fill="#fff" stroke="${c}" stroke-width="${holding ? 3 : 1.5}"/>
+      <rect x="${p.x}" y="${p.y}" width="7" height="${NH}" rx="3" fill="${c}"/>
+      <text x="${p.x + 14}" y="${p.y + 17}" font-size="12" font-weight="700" fill="#111827">${esc(n.account)}</text>
+      <text x="${p.x + 14}" y="${p.y + 32}" font-size="11" fill="#6b7280">${esc((n.bank || '').slice(0, 24))} \u00B7 ${esc(n.layer)}</text>
+      <text x="${p.x + 14}" y="${p.y + 46}" font-size="10.5" fill="#374151">in ${money(n.received)} \u00B7 held ${money(n.held)}</text>
+      <title>${esc(n.account)} | risk ${n.risk} | ${esc(n.bank)}</title></g>`;
+  });
+  svg += '</svg>';
+  $('graph').innerHTML = svg;
+  $('graph').querySelector('svg').addEventListener('click', ev => {
+    const g = ev.target.closest('[data-acc]');
+    if (g) showAccount(g.dataset.acc);
+  });
+}
+
+function drawSummary(res) {
+  const s = res.summary;
+  const items = [
+    [full(s.total_siphoned), 'Siphoned from victim'],
+    [s.accounts_in_trail, 'Accounts in trail'],
+    [s.transactions, 'Transactions traced'],
+    [full(s.total_to_freeze), 'Held in trail (upper bound)'],
+    [s.first_transfer, 'First transfer'],
+    [s.last_transfer, 'Last transfer'],
+  ];
+  Object.entries(res.layers).forEach(([k, v]) => items.push([v.accounts + ' accts', k + ' layer']));
+  $('summary').innerHTML = items.map(i => `<div><b>${esc(i[0])}</b><span>${esc(i[1])}</span></div>`).join('');
+}
+
+function drawFreeze(res) {
+  const rows = res.freeze_list.map(n => `<tr class="click" onclick="showAccount('${esc(n.account)}')">
+      <td>${esc(n.account)}</td><td>${esc(n.bank)}</td><td>${badge(n.layer)}</td><td style="text-align:right">${full(n.held)}</td></tr>`);
+  $('freeze').innerHTML = '<tr><th>Account</th><th>Bank</th><th>Layer</th><th style="text-align:right">Held</th></tr>' + rows.join('');
+}
+
+// ---------- flagged accounts tab ----------
+const fl = { offset: 0, limit: 50, total: 0 };
+let timer = null;
+
+async function loadFlagged() {
+  $('flagErr').textContent = '';
+  const p = new URLSearchParams({ role: $('role').value, q: $('q').value.trim(),
+    min_risk: $('minrisk').value || 50, limit: fl.limit, offset: fl.offset });
+  try {
+    const res = await api('/flagged?' + p);
+    fl.total = res.total;
+    const rows = res.rows.map(r => {
+      const color = r.risk >= 70 ? '#dc2626' : '#f97316';
+      const reasons = esc(r.reasons || '');
+      return `<tr class="click" onclick="showAccount('${esc(r.acc)}')">
+        <td><b>${esc(r.acc)}</b></td><td>${esc(r.bank)}</td><td>${badge(r.role)}</td>
+        <td><span class="bar"><i style="width:${r.risk}%;background:${color}"></i></span>${r.risk}</td>
+        <td>${r.pt_hits ?? 0}</td>
+        <td title="${reasons}">${reasons.length > 150 ? reasons.slice(0, 150) + '...' : reasons}</td></tr>`;
+    });
+    $('flagtable').innerHTML = '<tr><th>Account</th><th>Bank</th><th>Role</th><th>Risk</th><th>Pass-through hits</th><th>Reasons</th></tr>' + rows.join('');
+    const from = res.total ? fl.offset + 1 : 0;
+    $('pageinfo').textContent = `${from}-${Math.min(fl.offset + fl.limit, res.total)} of ${res.total.toLocaleString('en-IN')}`;
+    $('prev').disabled = fl.offset === 0;
+    $('next').disabled = fl.offset + fl.limit >= res.total;
+  } catch (e) {
+    $('flagErr').textContent = 'Could not load accounts: ' + e.message;
+  }
+}
+function refilter() { fl.offset = 0; loadFlagged(); }
+$('q').oninput = () => { clearTimeout(timer); timer = setTimeout(refilter, 300); };
+$('role').onchange = refilter;
+$('minrisk').onchange = refilter;
+$('prev').onclick = () => { fl.offset = Math.max(0, fl.offset - fl.limit); loadFlagged(); };
+$('next').onclick = () => { fl.offset += fl.limit; loadFlagged(); };
+
+// ---------- account drawer ----------
+async function showAccount(acc) {
+  $('drawer').classList.add('open');
+  $('drawerBody').innerHTML = 'Loading...';
+  try {
+    const a = await api('/account/' + encodeURIComponent(acc));
+    const reasons = (a.reasons || '').split(' | ').filter(Boolean).map(r => `<li>${esc(r)}</li>`).join('') || '<li>No risk reasons recorded</li>';
+    const tl = a.timeline.slice(-25).reverse().map(t => `<tr><td>${esc(t.timestamp)}</td>
+      <td>${t.direction === 'IN' ? 'IN' : 'OUT'}</td><td>${esc(t.counterparty)}</td><td style="text-align:right">${full(t.amount)}</td></tr>`).join('');
+    $('drawerBody').innerHTML = `
+      <h2 style="margin:0 0 4px">${esc(a.account)}</h2>
+      <div>${esc(a.bank)} ${badge(a.role)} ${a.flagged ? '<span class="badge" style="background:#111827">FLAGGED</span>' : ''}</div>
+      <div class="stats" style="margin:12px 0">
+        <div><b>${a.risk}</b><span>Mule risk (0-100)</span></div>
+        <div><b>${a.in_cnt} / ${a.out_cnt}</b><span>Txns in / out</span></div>
+        <div><b>${money(a.in_amt)}</b><span>Total in</span></div>
+        <div><b>${money(a.out_amt)}</b><span>Total out</span></div>
+      </div>
+      <h3>Why it is risky</h3><ul class="reasons">${reasons}</ul>
+      <h3>Recent transactions</h3>
+      <div class="scroll"><table><tr><th>Time</th><th>Dir</th><th>Counterparty</th><th style="text-align:right">Amount</th></tr>${tl}</table></div>`;
+  } catch (e) {
+    $('drawerBody').innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+function closeDrawer() { $('drawer').classList.remove('open'); }
+
+// ---------- syndicates tab ----------
+async function loadSyndicates() {
+  $('synErr').textContent = '';
+  try {
+    const res = await api('/syndicates');
+    const rows = res.rows.map(r => `<tr class="click" onclick="showSyndicate('${esc(r.syndicate_id)}')">
+      <td><b>${esc(r.syndicate_id)}</b></td><td>${r.cases}</td><td>${r.accounts}</td><td>${money(r.siphoned)}</td>
+      <td>${r.shared_accounts}</td><td>${r.shared_edges}</td><td>${esc(r.top_banks)}</td></tr>`);
+    $('syntable').innerHTML = '<tr><th>ID</th><th>Cases</th><th>Accounts</th><th>Siphoned</th><th>Shared acct links</th><th>Same A-&gt;B</th><th>Top banks</th></tr>' + rows.join('');
+    if (res.rows.length) showSyndicate(res.rows[0].syndicate_id);
+  } catch (e) {
+    $('synErr').textContent = 'Could not load syndicates: ' + e.message + ' (run python syndicates.py first)';
+  }
+}
+
+async function showSyndicate(sid) {
+  $('synDetail').innerHTML = 'Loading...';
+  try {
+    const d = await api('/syndicates/' + encodeURIComponent(sid));
+    const s = d.syndicate;
+    const accInfo = {};
+    d.accounts.forEach(a => accInfo[a.account] = a);
+
+    // priority accounts: "ACC(5) ACC(3)" = account + number of additional cases it covers
+    const pri = String(s.priority_accounts || '').split(' ').filter(Boolean).map(t => {
+      const m = t.match(/^(.+)\((\d+)\)$/);
+      return m ? { acc: m[1], n: m[2] } : { acc: t, n: '' };
+    });
+    const priRows = pri.map(p => {
+      const a = accInfo[p.acc] || {};
+      return `<tr class="click" onclick="showAccount('${esc(p.acc)}')"><td>${esc(p.acc)}</td><td>${esc(a.bank || '')}</td>
+        <td>${badge(a.layer)}</td><td>+${esc(p.n)} cases</td></tr>`;
+    }).join('');
+    const caseRows = d.cases.map(c => `<tr class="click" onclick="openCase('${esc(c.victim)}')">
+      <td>${esc(c.case_id)}</td><td>${esc(c.victim)}</td><td style="text-align:right">${full(c.siphoned)}</td></tr>`).join('');
+    const accRows = d.accounts.slice(0, 200).map(a => `<tr class="click" onclick="showAccount('${esc(a.account)}')">
+      <td>${esc(a.account)}</td><td>${esc(a.bank)}</td><td>${badge(a.layer)}</td><td>${a.cases_in_syndicate}</td>
+      <td>${a.risk ?? '-'}</td></tr>`).join('');
+
+    $('synDetail').innerHTML = `
+      <h3 style="margin-top:0">${esc(s.syndicate_id)}</h3>
+      <div class="stats" style="margin-bottom:10px">
+        <div><b>${full(s.siphoned)}</b><span>Siphoned from victims</span></div>
+        <div><b>${full(s.held)}</b><span>Held in trails (upper bound)</span></div>
+        <div><b>${s.cases}</b><span>Victim cases</span></div>
+        <div><b>${s.accounts}</b><span>Mule accounts</span></div>
+      </div>
+      <div class="note" style="margin:0 0 8px">Link evidence (summed over linked case pairs): ${s.shared_accounts} shared-account links,
+        ${s.shared_edges} identical A-&gt;B transfers, ${s.shared_ips} shared IPs. Top banks: ${esc(s.top_banks)}.</div>
+      <h4 style="margin:10px 0 4px">Case network (click a circle to open that case's money flow)</h4>
+      <div class="graph" id="synGraph"></div>
+      <h4 style="margin:12px 0 4px">Freeze these accounts first</h4>
+      <div class="note" style="margin:0 0 6px">Top accounts by number of cases they appear in: they touch ${esc(s.priority_covers)}.
+        This shows where cases overlap; it does not prove all the money is stopped.</div>
+      <table><tr><th>Account</th><th>Bank</th><th>Layer</th><th>Adds</th></tr>${priRows}</table>
+      <h4 style="margin:12px 0 4px">Cases in this syndicate</h4>
+      <div class="scroll" style="max-height:220px"><table><tr><th>Case</th><th>Victim</th><th style="text-align:right">Siphoned</th></tr>${caseRows}</table></div>
+      <h4 style="margin:12px 0 4px">All accounts (${d.accounts.length})</h4>
+      <div class="scroll" style="max-height:260px"><table><tr><th>Account</th><th>Bank</th><th>Layer</th><th>Cases</th><th>Risk</th></tr>${accRows}</table></div>`;
+    drawSynGraph(d.cases, d.links);
+  } catch (e) {
+    $('synDetail').innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+
+function drawSynGraph(cases, links) {
+  const W = 620, H = 440, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 50;
+  const maxAmt = Math.max(...cases.map(c => c.siphoned), 1);
+  const maxScore = Math.max(...links.map(l => l.score), 1);
+  const pos = {};
+  cases.forEach((c, i) => {
+    const a = 2 * Math.PI * i / cases.length - Math.PI / 2;
+    pos[c.case_id] = { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), c };
+  });
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="system-ui,Segoe UI,sans-serif">`;
+  links.forEach(l => {
+    const a = pos[l.case_a], b = pos[l.case_b];
+    if (!a || !b) return;
+    const w = 0.6 + 4 * (l.score / maxScore);
+    svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#7c3aed" stroke-opacity=".35" stroke-width="${w.toFixed(1)}">
+      <title>${esc(l.case_a)} - ${esc(l.case_b)} | score ${l.score} | shared accounts ${l.shared_accounts}, identical transfers ${l.shared_edges}</title></line>`;
+  });
+  cases.forEach(c => {
+    const p = pos[c.case_id];
+    const r = 7 + 12 * Math.sqrt(c.siphoned / maxAmt);
+    svg += `<g data-victim="${esc(c.victim)}" style="cursor:pointer">
+      <circle cx="${p.x}" cy="${p.y}" r="${r.toFixed(1)}" fill="#2563eb" fill-opacity=".85" stroke="#fff" stroke-width="1.5"/>
+      <text x="${p.x}" y="${p.y + r + 11}" text-anchor="middle" font-size="9.5" fill="#374151">${esc(c.case_id.replace('CASE-', '#'))}</text>
+      <title>${esc(c.case_id)} | victim ${esc(c.victim)} | ${full(c.siphoned)}</title></g>`;
+  });
+  svg += '</svg>';
+  $('synGraph').innerHTML = svg;
+  $('synGraph').querySelector('svg').addEventListener('click', ev => {
+    const g = ev.target.closest('[data-victim]');
+    if (g) openCase(g.dataset.victim);
+  });
+}
+
+function openCase(victim) {
+  document.querySelector('.tabs button[data-tab="flow"]').click();
+  const sel = $('victim');
+  if ([...sel.options].some(o => o.value === victim)) sel.value = victim;
+  traceVictim(victim);
+}
+
+// ---------- start ----------
+loadKpis().catch(e => { $('kpis').innerHTML = `<div class="err">API error: ${esc(e.message)}</div>`; });
+loadVictims().catch(e => { $('flowErr').textContent = 'Could not load victims: ' + e.message; });
+loadFlagged();
+loadSyndicates();
+</script>
+</body>
+</html>

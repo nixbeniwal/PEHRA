@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import InvestigatorTools from "@/components/investigation/InvestigatorTools";
+import MoneyFlowDashboard from "@/components/investigation/MoneyFlowDashboard";
+import FlaggedAccounts from "@/components/investigation/FlaggedAccounts";
+import SyndicateDashboard from "@/components/investigation/SyndicateDashboard";
 
-const API = "http://127.0.0.1:8000";
+const API = "https://expense-alot-casey-depend.trycloudflare.com";
 
 type NodeData = {
   account: string;
@@ -40,6 +44,7 @@ type TraceData = {
   ok?: boolean;
   victim: string;
   max_hops?: number;
+
   summary: {
     total_siphoned: number;
     first_transfer: string;
@@ -49,69 +54,97 @@ type TraceData = {
     total_to_freeze: number;
     layer_mismatch?: number;
   };
+
   layers: {
-    L1?: { accounts: number; received: number };
-    L2?: { accounts: number; received: number };
-    L3?: { accounts: number; received: number };
+    L1?: {
+      accounts: number;
+      received: number;
+    };
+    L2?: {
+      accounts: number;
+      received: number;
+    };
+    L3?: {
+      accounts: number;
+      received: number;
+    };
   };
+
   nodes: NodeData[];
   edges: EdgeData[];
   freeze_list?: NodeData[];
 };
 
-const money = (n = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
+function money(value: number | undefined | null) {
+  return `₹${Number(value || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(Number(n));
+  })}`;
+}
 
-const num = (n = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    maximumFractionDigits: 2,
-  }).format(Number(n));
+function num(value: number | undefined | null) {
+  return Number(value || 0).toLocaleString("en-IN");
+}
 
-const shortMoney = (n = 0) => {
-  if (Math.abs(n) >= 10000000) return `₹${(n / 10000000).toFixed(2)}Cr`;
-  if (Math.abs(n) >= 100000) return `₹${(n / 100000).toFixed(2)}L`;
-  if (Math.abs(n) >= 1000) return `₹${(n / 1000).toFixed(1)}K`;
-  return `₹${Math.round(n)}`;
-};
+function shortMoney(value: number | undefined | null) {
+  const n = Number(value || 0);
 
-function layerColor(layer: string) {
-  if (layer === "VICTIM") return "#2563eb";
-  if (layer === "L1") return "#d97706";
-  if (layer === "L2") return "#dc2626";
-  if (layer === "L3") return "#7c3aed";
+  if (n >= 10000000) return `₹${(n / 10000000).toFixed(1)}Cr`;
+  if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+  if (n >= 1000) return `₹${(n / 1000).toFixed(1)}K`;
+
+  return money(n);
+}
+
+function layerColor(layer?: string) {
+  const l = String(layer || "").toUpperCase();
+
+  if (l.includes("L1")) return "#22c55e";
+  if (l.includes("L2")) return "#f59e0b";
+  if (l.includes("L3")) return "#ef4444";
+  if (l.includes("VICTIM")) return "#38bdf8";
+
   return "#64748b";
 }
 
-function riskColor(risk = 0) {
-  if (risk >= 80) return "#dc2626";
-  if (risk >= 60) return "#ea580c";
-  if (risk >= 40) return "#d97706";
-  return "#16a34a";
+function riskColor(risk?: number) {
+  const r = Number(risk || 0);
+
+  if (r >= 80) return "#ef4444";
+  if (r >= 60) return "#f59e0b";
+  if (r >= 40) return "#eab308";
+
+  return "#22c55e";
 }
 
 function formatTime(value?: string | null) {
   if (!value) return "—";
+
   const d = new Date(value.replace(" ", "T"));
+
   if (Number.isNaN(d.getTime())) return value;
-  return d.toLocaleTimeString("en-IN", {
+
+  return d.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
     hour: "2-digit",
     minute: "2-digit",
-    second: "2-digit",
+    hour12: false,
   });
 }
 
 export default function Home() {
   const [account, setAccount] = useState("SBIN10000294");
   const [query, setQuery] = useState("SBIN10000294");
+
   const [data, setData] = useState<TraceData | null>(null);
+
   const [selected, setSelected] = useState<NodeData | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<EdgeData | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
   const [activeLayer, setActiveLayer] = useState("ALL");
   const [timelineIndex, setTimelineIndex] = useState(9999);
 
@@ -146,8 +179,9 @@ export default function Home() {
     } catch (err) {
       console.error(err);
       setData(null);
+
       setError(
-        "Unable to load investigation. Make sure the PEHRA backend is running on port 8000."
+        "Unable to load investigation. Check that the PEHRA backend and Cloudflare tunnel are running."
       );
     } finally {
       setLoading(false);
@@ -160,1353 +194,921 @@ export default function Home() {
 
   const visibleNodes = useMemo(() => {
     if (!data) return [];
-    if (activeLayer === "ALL") return data.nodes;
-    return data.nodes.filter((n) => n.layer === activeLayer);
+
+    let nodes = [...data.nodes];
+
+    if (activeLayer !== "ALL") {
+      nodes = nodes.filter(
+        (node) =>
+          String(node.layer || "").toUpperCase() ===
+          activeLayer.toUpperCase()
+      );
+    }
+
+    return nodes;
   }, [data, activeLayer]);
 
-  const visibleAccounts = useMemo(
-    () => new Set(visibleNodes.map((n) => n.account)),
-    [visibleNodes]
-  );
+  const visibleAccounts = useMemo(() => {
+    return new Set(visibleNodes.map((node) => node.account));
+  }, [visibleNodes]);
 
   const visibleEdges = useMemo(() => {
     if (!data) return [];
-    return data.edges.filter(
-      (e) =>
-        visibleAccounts.has(e.source) &&
-        visibleAccounts.has(e.target)
-    );
-  }, [data, visibleAccounts]);
 
-  const maxTimeline = data?.edges?.length ?? 0;
+    let edges = [...data.edges];
 
-  const timelineEdges = useMemo(() => {
-    if (!data) return [];
-    if (timelineIndex >= data.edges.length) return data.edges;
-    return data.edges.slice(0, timelineIndex + 1);
-  }, [data, timelineIndex]);
+    if (activeLayer !== "ALL") {
+      edges = edges.filter(
+        (edge) =>
+          visibleAccounts.has(edge.source) &&
+          visibleAccounts.has(edge.target)
+      );
+    }
 
-  const graph = useMemo(() => {
-    if (!data) return null;
+    if (timelineIndex !== 9999) {
+      edges = edges.slice(0, timelineIndex + 1);
+    }
 
-    const columns: Record<string, NodeData[]> = {
-      VICTIM: data.nodes.filter((n) => n.layer === "VICTIM"),
-      L1: data.nodes.filter((n) => n.layer === "L1"),
-      L2: data.nodes.filter((n) => n.layer === "L2"),
-      L3: data.nodes.filter((n) => n.layer === "L3"),
-    };
+    return edges;
+  }, [data, activeLayer, visibleAccounts, timelineIndex]);
 
-    const positions = new Map<
-      string,
-      { x: number; y: number }
-    >();
+  const maxTimeline = data?.edges?.length || 0;
 
-    const xs: Record<string, number> = {
-      VICTIM: 100,
-      L1: 330,
-      L2: 600,
-      L3: 880,
-    };
-
-    Object.entries(columns).forEach(([layer, nodes]) => {
-      const spacing =
-        nodes.length <= 1
-          ? 0
-          : Math.min(100, 420 / Math.max(nodes.length - 1, 1));
-
-      const center = 300;
-
-      nodes.forEach((node, index) => {
-        const totalHeight = spacing * (nodes.length - 1);
-        const y = center - totalHeight / 2 + index * spacing;
-
-        positions.set(node.account, {
-          x: xs[layer],
-          y,
-        });
-      });
-    });
-
-    return positions;
-  }, [data]);
-
-  const activeTimelineEdge =
-    timelineEdges.length > 0
-      ? timelineEdges[timelineEdges.length - 1]
-      : null;
+  const layerCounts = {
+    L1: data?.layers?.L1?.accounts || 0,
+    L2: data?.layers?.L2?.accounts || 0,
+    L3: data?.layers?.L3?.accounts || 0,
+  };
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#f3f6f9",
-        color: "#14202b",
-        fontFamily:
-          "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
-      }}
-    >
-      {/* TOP BAR */}
-      <header
-        style={{
-          height: 72,
-          background: "#ffffff",
-          borderBottom: "1px solid #dce3e8",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "0 28px",
-          position: "sticky",
-          top: 0,
-          zIndex: 20,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 11,
-              background: "#0f766e",
-              color: "white",
-              display: "grid",
-              placeItems: "center",
-              fontWeight: 900,
-              fontSize: 17,
-              boxShadow: "0 6px 18px rgba(15,118,110,.18)",
-            }}
-          >
-            P
-          </div>
-
-          <div>
-            <div
-              style={{
-                fontSize: 18,
-                fontWeight: 850,
-                letterSpacing: "-.02em",
-              }}
-            >
-              PEHRA
+    <main className="min-h-screen bg-[#05080d] text-slate-100">
+      {/* TOP NAV */}
+      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#05080d]/95 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-xl font-black text-cyan-300">
+              P
             </div>
 
-            <div
-              style={{
-                fontSize: 10,
-                color: "#718096",
-                letterSpacing: ".16em",
-                fontWeight: 700,
-              }}
-            >
-              DIGITAL FORENSICS COMMAND CENTER
+            <div>
+              <div className="text-lg font-black tracking-[0.25em] text-white">
+                PEHRA
+              </div>
+              <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
+                Financial Crime Intelligence System
+              </div>
             </div>
           </div>
-        </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-            fontSize: 12,
-            fontWeight: 700,
-            color: "#475569",
-          }}
-        >
-          <span
-            style={{
-              width: 8,
-              height: 8,
-              background: "#16a34a",
-              borderRadius: "50%",
-              boxShadow: "0 0 0 4px #dcfce7",
-            }}
-          />
-          LOCAL ANALYSIS ENGINE ONLINE
+          <div className="hidden items-center gap-6 md:flex">
+            <div className="flex items-center gap-2 text-xs text-slate-400">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+              LOCAL INTELLIGENCE ENGINE
+            </div>
+
+            <div className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[10px] font-bold tracking-wider text-slate-400">
+              OFFLINE-FIRST
+            </div>
+          </div>
         </div>
       </header>
 
-      <div
-        style={{
-          maxWidth: 1500,
-          margin: "0 auto",
-          padding: "24px 28px 60px",
-        }}
-      >
+      <div className="mx-auto max-w-[1600px] px-6 py-7">
+        {/* HERO */}
+        <section className="mb-7">
+          <div className="mb-2 text-xs font-bold uppercase tracking-[0.3em] text-cyan-400">
+            Digital Financial Forensics
+          </div>
+
+          <h1 className="text-3xl font-black tracking-tight text-white md:text-5xl">
+            MONEY TRAIL
+            <span className="text-cyan-400"> INTELLIGENCE</span>
+          </h1>
+
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
+            Trace suspicious fund movement from victim account to mule
+            networks, identify collection and distribution layers, and
+            generate investigation-ready evidence.
+          </p>
+        </section>
+
         {/* SEARCH */}
-        <section
-          style={{
-            background: "#ffffff",
-            border: "1px solid #dce3e8",
-            borderRadius: 18,
-            padding: 18,
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            boxShadow: "0 5px 20px rgba(15,23,42,.04)",
-            marginBottom: 20,
-          }}
-        >
-          <div style={{ flex: 1 }}>
-            <div
-              style={{
-                fontSize: 10,
-                fontWeight: 800,
-                color: "#0f766e",
-                letterSpacing: ".12em",
-                marginBottom: 7,
-              }}
-            >
-              VICTIM / ACCOUNT TRACE
+        <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-5 shadow-2xl">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+                Investigation Target
+              </div>
+
+              <div className="mt-1 text-sm text-slate-600">
+                Enter victim / suspicious account ID
+              </div>
             </div>
 
+            <div className="hidden text-[10px] font-bold uppercase tracking-widest text-slate-600 md:block">
+              4-HOP FLOW TRACE
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 md:flex-row">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") loadTrace(query);
+                if (e.key === "Enter") {
+                  loadTrace(query);
+                }
               }}
-              placeholder="Enter victim account number..."
-              style={{
-                width: "100%",
-                border: "none",
-                outline: "none",
-                fontSize: 19,
-                fontWeight: 750,
-                color: "#17212b",
-                background: "transparent",
-              }}
+              placeholder="e.g. SBIN10000294"
+              className="h-12 flex-1 rounded-xl border border-slate-700 bg-[#05080d] px-4 font-mono text-sm text-white outline-none transition focus:border-cyan-400"
             />
+
+            <button
+              onClick={() => loadTrace(query)}
+              disabled={loading}
+              className="h-12 rounded-xl bg-cyan-400 px-7 text-sm font-black tracking-wide text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? "TRACING..." : "TRACE MONEY"}
+            </button>
           </div>
 
-          <button
-            onClick={() => loadTrace(query)}
-            disabled={loading}
-            style={{
-              border: "none",
-              background: "#0f766e",
-              color: "#fff",
-              borderRadius: 11,
-              padding: "13px 22px",
-              fontWeight: 800,
-              cursor: "pointer",
-              opacity: loading ? 0.6 : 1,
-            }}
-          >
-            {loading ? "TRACING..." : "TRACE MONEY →"}
-          </button>
+          {error && (
+            <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              {error}
+            </div>
+          )}
         </section>
-
-        {error && (
-          <div
-            style={{
-              background: "#fff1f2",
-              border: "1px solid #fecdd3",
-              color: "#be123c",
-              borderRadius: 12,
-              padding: 14,
-              marginBottom: 20,
-              fontSize: 13,
-              fontWeight: 700,
-            }}
-          >
-            ⚠ {error}
-          </div>
-        )}
 
         {data && (
           <>
-            {/* CASE HEADER */}
-            <section
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-end",
-                marginBottom: 20,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    color: "#64748b",
-                    fontSize: 11,
-                    fontWeight: 800,
-                    letterSpacing: ".12em",
-                  }}
-                >
-                  ACTIVE INVESTIGATION
-                </div>
-
-                <h1
-                  style={{
-                    margin: "5px 0 4px",
-                    fontSize: 28,
-                    letterSpacing: "-.03em",
-                  }}
-                >
-                  {data.victim}
-                </h1>
-
-                <div
-                  style={{
-                    fontSize: 12,
-                    color: "#64748b",
-                  }}
-                >
-                  {data.summary.first_transfer} →{" "}
-                  {data.summary.last_transfer}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "#ecfdf5",
-                  color: "#047857",
-                  border: "1px solid #a7f3d0",
-                  borderRadius: 999,
-                  padding: "8px 13px",
-                  fontSize: 11,
-                  fontWeight: 900,
-                }}
-              >
-                ● CASE TRACE VERIFIED
-              </div>
-            </section>
-
-            {/* KPI ROW */}
-            <section
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(5, minmax(0, 1fr))",
-                gap: 12,
-                marginBottom: 20,
-              }}
-            >
-              <KPI
+            {/* CORE STATS */}
+            <section className="mb-7 grid grid-cols-2 gap-4 lg:grid-cols-5">
+              <StatCard
                 label="TOTAL SIPHONED"
-                value={money(data.summary.total_siphoned)}
-                accent="#dc2626"
+                value={shortMoney(data.summary.total_siphoned)}
+                accent="cyan"
               />
 
-              <KPI
+              <StatCard
                 label="ACCOUNTS IN TRAIL"
-                value={String(data.summary.accounts_in_trail)}
-                accent="#2563eb"
+                value={num(data.summary.accounts_in_trail)}
+                accent="blue"
               />
 
-              <KPI
+              <StatCard
                 label="TRANSACTIONS"
-                value={String(data.summary.transactions)}
-                accent="#7c3aed"
+                value={num(data.summary.transactions)}
+                accent="purple"
               />
 
-              <KPI
-                label="L1 / L2 / L3"
-                value={`${data.layers.L1?.accounts ?? 0} / ${
-                  data.layers.L2?.accounts ?? 0
-                } / ${data.layers.L3?.accounts ?? 0}`}
-                accent="#d97706"
+              <StatCard
+                label="TO FREEZE"
+                value={shortMoney(data.summary.total_to_freeze)}
+                accent="red"
               />
 
-              <KPI
-                label="TOTAL TO FREEZE"
-                value={money(data.summary.total_to_freeze)}
-                accent="#0f766e"
+              <StatCard
+                label="MAX HOPS"
+                value={num(data.max_hops || 4)}
+                accent="amber"
               />
             </section>
 
-            {/* GRAPH + SELECTED NODE */}
-            <section
-              style={{
-                background: "#ffffff",
-                border: "1px solid #dce3e8",
-                borderRadius: 18,
-                overflow: "hidden",
-                boxShadow: "0 5px 20px rgba(15,23,42,.04)",
-                marginBottom: 20,
-              }}
-            >
-              <div
-                style={{
-                  padding: "17px 20px",
-                  borderBottom: "1px solid #e6ebef",
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
+            {/* INVESTIGATOR TOOLS */}
+            <InvestigatorTools data={data} />
+
+        <MoneyFlowDashboard />
+
+        <FlaggedAccounts />
+
+        <SyndicateDashboard />
+
+            {/* LAYER FILTERS */}
+            <section className="mb-7 flex flex-wrap gap-3">
+              {["ALL", "L1", "L2", "L3"].map((layer) => {
+                const active = activeLayer === layer;
+
+                return (
+                  <button
+                    key={layer}
+                    onClick={() => setActiveLayer(layer)}
+                    className={`rounded-xl border px-5 py-3 text-xs font-black tracking-widest transition ${
+                      active
+                        ? "border-cyan-400 bg-cyan-400/10 text-cyan-300"
+                        : "border-slate-800 bg-[#0a0f17] text-slate-500 hover:border-slate-600 hover:text-slate-300"
+                    }`}
+                  >
+                    {layer === "ALL"
+                      ? "ALL NETWORK"
+                      : `${layer} · ${layerCounts[layer as keyof typeof layerCounts]} ACCOUNTS`}
+                  </button>
+                );
+              })}
+            </section>
+
+            {/* INVESTIGATION SUMMARY */}
+            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+              <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-center">
                 <div>
-                  <div
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 900,
-                      color: "#0f766e",
-                      letterSpacing: ".13em",
-                    }}
-                  >
-                    MONEY TRAIL INTELLIGENCE
+                  <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
+                    Investigation Summary
                   </div>
-                  <div
-                    style={{
-                      marginTop: 4,
-                      fontSize: 16,
-                      fontWeight: 800,
-                    }}
-                  >
-                    4-Hop Transaction Graph
-                  </div>
+
+                  <h2 className="mt-1 text-xl font-black text-white">
+                    {data.victim}
+                  </h2>
                 </div>
 
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 7,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {["ALL", "L1", "L2", "L3"].map((layer) => (
-                    <button
-                      key={layer}
-                      onClick={() => setActiveLayer(layer)}
-                      style={{
-                        border:
-                          activeLayer === layer
-                            ? "1px solid #0f766e"
-                            : "1px solid #d7dfe5",
-                        background:
-                          activeLayer === layer
-                            ? "#ecfdf5"
-                            : "#fff",
-                        color:
-                          activeLayer === layer
-                            ? "#0f766e"
-                            : "#64748b",
-                        borderRadius: 8,
-                        padding: "6px 10px",
-                        fontSize: 10,
-                        fontWeight: 850,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {layer}
-                    </button>
-                  ))}
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-300">
+                  VERIFIED TRACE DATA
                 </div>
               </div>
 
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns:
-                    selected || selectedEdge
-                      ? "minmax(0, 1fr) 310px"
-                      : "1fr",
-                  minHeight: 650,
-                }}
-              >
-                {/* SVG GRAPH */}
-                <div
-                  style={{
-                    position: "relative",
-                    background:
-                      "radial-gradient(circle at 50% 50%, #ffffff 0%, #f7fafc 70%)",
-                    overflow: "hidden",
-                  }}
-                >
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: 18,
-                      left: 20,
-                      zIndex: 2,
-                      fontSize: 10,
-                      color: "#64748b",
-                      fontWeight: 800,
-                    }}
-                  >
-                    LIVE NETWORK TOPOLOGY · {visibleNodes.length} NODES ·{" "}
-                    {visibleEdges.length} EDGES
+              <div className="grid gap-4 md:grid-cols-4">
+                <InfoBox
+                  label="FIRST TRANSFER"
+                  value={formatTime(data.summary.first_transfer)}
+                />
+
+                <InfoBox
+                  label="LAST TRANSFER"
+                  value={formatTime(data.summary.last_transfer)}
+                />
+
+                <InfoBox
+                  label="TRACE WINDOW"
+                  value={`${num(data.summary.transactions)} transactions`}
+                />
+
+                <InfoBox
+                  label="LAYER MISMATCH"
+                  value={num(data.summary.layer_mismatch || 0)}
+                />
+              </div>
+            </section>
+
+            {/* NETWORK GRAPH */}
+            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+              <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-center">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
+                    Network Intelligence
                   </div>
 
-                  <svg
-                    viewBox="0 0 980 600"
-                    width="100%"
-                    height="650"
-                    style={{ display: "block" }}
-                  >
-                    <defs>
-                      <pattern
-                        id="grid"
-                        width="28"
-                        height="28"
-                        patternUnits="userSpaceOnUse"
-                      >
-                        <path
-                          d="M 28 0 L 0 0 0 28"
-                          fill="none"
-                          stroke="#e8edf1"
-                          strokeWidth="1"
-                        />
-                      </pattern>
-
-                      <filter id="shadow">
-                        <feDropShadow
-                          dx="0"
-                          dy="3"
-                          stdDeviation="4"
-                          floodOpacity=".12"
-                        />
-                      </filter>
-
-                      <marker
-                        id="arrow"
-                        markerWidth="7"
-                        markerHeight="7"
-                        refX="6"
-                        refY="3.5"
-                        orient="auto"
-                      >
-                        <path
-                          d="M0,0 L7,3.5 L0,7 z"
-                          fill="#94a3b8"
-                        />
-                      </marker>
-                    </defs>
-
-                    <rect
-                      x="0"
-                      y="0"
-                      width="980"
-                      height="600"
-                      fill="url(#grid)"
-                    />
-
-                    {/* layer labels */}
-                    {[
-                      ["VICTIM", 100],
-                      ["L1 COLLECTOR", 330],
-                      ["L2 DISTRIBUTOR", 600],
-                      ["L3 TERMINAL", 880],
-                    ].map(([label, x]) => (
-                      <text
-                        key={String(label)}
-                        x={Number(x)}
-                        y="52"
-                        textAnchor="middle"
-                        fontSize="10"
-                        fontWeight="800"
-                        fill="#64748b"
-                        letterSpacing="1.4"
-                      >
-                        {label}
-                      </text>
-                    ))}
-
-                    {/* EDGES */}
-                    {visibleEdges.map((edge, index) => {
-                      const a = graph?.get(edge.source);
-                      const b = graph?.get(edge.target);
-
-                      if (!a || !b) return null;
-
-                      return (
-                        <g
-                          key={`${edge.txn_id}-${index}`}
-                          onClick={() => setSelectedEdge(edge)}
-                          style={{ cursor: "pointer" }}
-                        >
-                          <line
-                            x1={a.x}
-                            y1={a.y}
-                            x2={b.x}
-                            y2={b.y}
-                            stroke="#a8b4bf"
-                            strokeWidth={
-                              selectedEdge?.txn_id === edge.txn_id
-                                ? 4
-                                : 2
-                            }
-                            opacity={
-                              selectedEdge?.txn_id === edge.txn_id
-                                ? 1
-                                : 0.65
-                            }
-                            markerEnd="url(#arrow)"
-                          />
-
-                          <text
-                            x={(a.x + b.x) / 2}
-                            y={(a.y + b.y) / 2 - 7}
-                            textAnchor="middle"
-                            fontSize="8"
-                            fontWeight="700"
-                            fill="#64748b"
-                          >
-                            {shortMoney(edge.amount)}
-                          </text>
-                        </g>
-                      );
-                    })}
-
-                    {/* NODES */}
-                    {visibleNodes.map((node) => {
-                      const p = graph?.get(node.account);
-                      if (!p) return null;
-
-                      const selectedNode =
-                        selected?.account === node.account;
-
-                      return (
-                        <g
-                          key={node.account}
-                          onClick={() => {
-                            setSelected(node);
-                            setSelectedEdge(null);
-                          }}
-                          style={{ cursor: "pointer" }}
-                        >
-                          <circle
-                            cx={p.x}
-                            cy={p.y}
-                            r={selectedNode ? 28 : 23}
-                            fill="#ffffff"
-                            stroke={layerColor(node.layer)}
-                            strokeWidth={
-                              selectedNode ? 5 : 3
-                            }
-                            filter="url(#shadow)"
-                          />
-
-                          <circle
-                            cx={p.x}
-                            cy={p.y}
-                            r="8"
-                            fill={layerColor(node.layer)}
-                          />
-
-                          <text
-                            x={p.x}
-                            y={p.y + 43}
-                            textAnchor="middle"
-                            fontSize="9"
-                            fontWeight="800"
-                            fill="#17212b"
-                          >
-                            {node.account}
-                          </text>
-
-                          <text
-                            x={p.x}
-                            y={p.y + 57}
-                            textAnchor="middle"
-                            fontSize="8"
-                            fontWeight="700"
-                            fill={riskColor(node.risk)}
-                          >
-                            {node.layer} · RISK{" "}
-                            {num(node.risk ?? 0)}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </svg>
+                  <h2 className="mt-1 text-xl font-black text-white">
+                    Suspicious Money Flow
+                  </h2>
                 </div>
 
-                {/* DETAILS */}
-                {(selected || selectedEdge) && (
-                  <aside
-                    style={{
-                      borderLeft: "1px solid #e1e7eb",
-                      background: "#fbfcfd",
-                      padding: 20,
-                    }}
-                  >
-                    <button
-                      onClick={() => {
-                        setSelected(null);
-                        setSelectedEdge(null);
-                      }}
-                      style={{
-                        float: "right",
-                        border: "none",
-                        background: "transparent",
-                        color: "#94a3b8",
-                        cursor: "pointer",
-                        fontSize: 18,
-                      }}
-                    >
-                      ×
-                    </button>
+                <div className="flex flex-wrap gap-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                  <Legend color="#38bdf8" label="Victim" />
+                  <Legend color="#22c55e" label="L1 Collector" />
+                  <Legend color="#f59e0b" label="L2 Distributor" />
+                  <Legend color="#ef4444" label="L3 Terminal" />
+                </div>
+              </div>
 
-                    {selected && (
-                      <>
-                        <div
-                          style={{
-                            fontSize: 10,
-                            color: layerColor(selected.layer),
-                            fontWeight: 900,
-                            letterSpacing: ".12em",
-                          }}
+              <div className="relative min-h-[600px] overflow-hidden rounded-2xl border border-slate-800 bg-[#05080d]">
+                {/* background grid */}
+                <div
+                  className="absolute inset-0 opacity-30"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px)",
+                    backgroundSize: "40px 40px",
+                  }}
+                />
+
+                <svg
+                  viewBox="0 0 1200 600"
+                  className="relative z-10 h-full min-h-[600px] w-full"
+                >
+                  {visibleEdges.map((edge, index) => {
+                    const source = visibleNodes.find(
+                      (n) => n.account === edge.source
+                    );
+
+                    const target = visibleNodes.find(
+                      (n) => n.account === edge.target
+                    );
+
+                    if (!source || !target) return null;
+
+                    const sourceIndex = visibleNodes.indexOf(source);
+                    const targetIndex = visibleNodes.indexOf(target);
+
+                    const sx =
+                      120 +
+                      ((source.hop + 1) / 5) * 850 +
+                      (sourceIndex % 3) * 15;
+
+                    const sy =
+                      100 +
+                      (sourceIndex % 6) * 80;
+
+                    const tx =
+                      120 +
+                      ((target.hop + 1) / 5) * 850 +
+                      (targetIndex % 3) * 15;
+
+                    const ty =
+                      100 +
+                      (targetIndex % 6) * 80;
+
+                    return (
+                      <g key={`edge-${index}`}>
+                        <line
+                          x1={sx}
+                          y1={sy}
+                          x2={tx}
+                          y2={ty}
+                          stroke="#334155"
+                          strokeWidth="2"
+                          opacity="0.8"
+                        />
+
+                        <text
+                          x={(sx + tx) / 2}
+                          y={(sy + ty) / 2 - 5}
+                          fill="#64748b"
+                          fontSize="9"
+                          textAnchor="middle"
                         >
-                          {selected.layer} NODE
+                          {shortMoney(edge.amount)}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {visibleNodes.map((node, index) => {
+                    const x =
+                      120 +
+                      ((node.hop + 1) / 5) * 850 +
+                      (index % 3) * 15;
+
+                    const y = 100 + (index % 6) * 80;
+
+                    const color =
+                      node.hop === 0
+                        ? "#38bdf8"
+                        : layerColor(node.layer);
+
+                    const isSelected =
+                      selected?.account === node.account;
+
+                    return (
+                      <g
+                        key={node.account}
+                        className="cursor-pointer"
+                        onClick={() => setSelected(node)}
+                      >
+                        {isSelected && (
+                          <circle
+                            cx={x}
+                            cy={y}
+                            r="27"
+                            fill="none"
+                            stroke="#ffffff"
+                            strokeWidth="2"
+                            opacity="0.8"
+                          />
+                        )}
+
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r="19"
+                          fill="#07111c"
+                          stroke={color}
+                          strokeWidth="3"
+                        />
+
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r="5"
+                          fill={color}
+                        />
+
+                        <text
+                          x={x}
+                          y={y + 34}
+                          fill="#cbd5e1"
+                          fontSize="10"
+                          textAnchor="middle"
+                        >
+                          {node.account}
+                        </text>
+
+                        <text
+                          x={x}
+                          y={y + 48}
+                          fill={color}
+                          fontSize="8"
+                          fontWeight="bold"
+                          textAnchor="middle"
+                        >
+                          {node.layer || `HOP ${node.hop}`}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {/* graph info */}
+                <div className="absolute bottom-4 left-4 rounded-xl border border-slate-800 bg-[#070b11]/90 px-4 py-3 backdrop-blur">
+                  <div className="text-[10px] uppercase tracking-widest text-slate-500">
+                    Visible Network
+                  </div>
+
+                  <div className="mt-1 font-mono text-sm text-white">
+                    {visibleNodes.length} nodes · {visibleEdges.length} edges
+                  </div>
+                </div>
+
+                {/* selected node */}
+                {selected && (
+                  <div className="absolute right-4 top-4 w-[320px] rounded-2xl border border-slate-700 bg-[#070b11]/95 p-5 shadow-2xl backdrop-blur-xl">
+                    <div className="mb-4 flex items-start justify-between">
+                      <div>
+                        <div className="text-[10px] uppercase tracking-widest text-slate-500">
+                          Selected Account
                         </div>
 
-                        <h3
-                          style={{
-                            fontSize: 19,
-                            margin: "8px 0",
-                            wordBreak: "break-all",
-                          }}
-                        >
+                        <div className="mt-1 break-all font-mono text-sm font-bold text-white">
                           {selected.account}
-                        </h3>
+                        </div>
+                      </div>
 
-                        <div
-                          style={{
-                            background: "#fff",
-                            border: "1px solid #e0e7ec",
-                            borderRadius: 12,
-                            padding: 13,
-                            marginBottom: 12,
-                          }}
-                        >
-                          <Detail
-                            label="Bank"
-                            value={selected.bank || "—"}
-                          />
-                          <Detail
-                            label="IFSC"
-                            value={selected.ifsc || "—"}
-                          />
-                          <Detail
-                            label="Risk"
-                            value={`${num(
-                              selected.risk ?? 0
-                            )}/100`}
-                            valueColor={riskColor(
-                              selected.risk
-                            )}
-                          />
-                          <Detail
-                            label="Received"
-                            value={money(
-                              selected.received ?? 0
-                            )}
-                          />
-                          <Detail
-                            label="Forwarded"
-                            value={money(
-                              selected.forwarded ?? 0
-                            )}
-                          />
-                          <Detail
-                            label="Held"
-                            value={money(
-                              selected.held ?? 0
-                            )}
-                          />
-                          <Detail
-                            label="First seen"
-                            value={formatTime(
-                              selected.first_seen
-                            )}
-                          />
+                      <button
+                        onClick={() => setSelected(null)}
+                        className="text-slate-500 hover:text-white"
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="space-y-3">
+                      <DetailRow
+                        label="BANK"
+                        value={selected.bank || "—"}
+                      />
+
+                      <DetailRow
+                        label="IFSC"
+                        value={selected.ifsc || "—"}
+                      />
+
+                      <DetailRow
+                        label="LAYER"
+                        value={selected.layer || "—"}
+                      />
+
+                      <DetailRow
+                        label="ROLE"
+                        value={selected.role || "—"}
+                      />
+
+                      <DetailRow
+                        label="RISK"
+                        value={
+                          selected.risk !== undefined
+                            ? `${selected.risk}/100`
+                            : "—"
+                        }
+                        valueClass={
+                          selected.risk !== undefined
+                            ? ""
+                            : undefined
+                        }
+                      />
+
+                      <DetailRow
+                        label="RECEIVED"
+                        value={money(selected.received)}
+                      />
+
+                      <DetailRow
+                        label="FORWARDED"
+                        value={money(selected.forwarded)}
+                      />
+
+                      <DetailRow
+                        label="HELD"
+                        value={money(selected.held)}
+                      />
+                    </div>
+
+                    {selected.reasons && (
+                      <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3">
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-widest text-red-400">
+                          Risk Indicators
                         </div>
 
-                        <div
-                          style={{
-                            fontSize: 10,
-                            fontWeight: 900,
-                            color: "#64748b",
-                            letterSpacing: ".1em",
-                            marginBottom: 7,
-                          }}
-                        >
-                          DETECTION REASONS
+                        <div className="text-xs leading-5 text-slate-300">
+                          {selected.reasons}
                         </div>
-
-                        <div
-                          style={{
-                            fontSize: 12,
-                            lineHeight: 1.65,
-                            color: "#475569",
-                          }}
-                        >
-                          {selected.reasons ||
-                            "No additional reasons available."}
-                        </div>
-                      </>
+                      </div>
                     )}
-
-                    {selectedEdge && (
-                      <>
-                        <div
-                          style={{
-                            fontSize: 10,
-                            color: "#0f766e",
-                            fontWeight: 900,
-                            letterSpacing: ".12em",
-                          }}
-                        >
-                          TRANSACTION
-                        </div>
-
-                        <h3
-                          style={{
-                            fontSize: 16,
-                            margin: "8px 0 15px",
-                            wordBreak: "break-all",
-                          }}
-                        >
-                          {selectedEdge.txn_id}
-                        </h3>
-
-                        <Detail
-                          label="Amount"
-                          value={money(
-                            selectedEdge.amount
-                          )}
-                          valueColor="#dc2626"
-                        />
-
-                        <Detail
-                          label="Timestamp"
-                          value={selectedEdge.timestamp}
-                        />
-
-                        <Detail
-                          label="Payment mode"
-                          value={
-                            selectedEdge.mode || "—"
-                          }
-                        />
-
-                        <Detail
-                          label="Source"
-                          value={selectedEdge.source}
-                        />
-
-                        <Detail
-                          label="Target"
-                          value={selectedEdge.target}
-                        />
-
-                        <Detail
-                          label="IP"
-                          value={selectedEdge.ip || "—"}
-                        />
-
-                        <Detail
-                          label="Device"
-                          value={
-                            selectedEdge.device || "—"
-                          }
-                        />
-
-                        <div
-                          style={{
-                            marginTop: 15,
-                            padding: 12,
-                            background: "#f8fafc",
-                            borderRadius: 10,
-                            fontSize: 11,
-                            color: "#475569",
-                            lineHeight: 1.5,
-                          }}
-                        >
-                          <b>Narration</b>
-                          <br />
-                          {selectedEdge.narration || "—"}
-                        </div>
-                      </>
-                    )}
-                  </aside>
+                  </div>
                 )}
               </div>
+            </section>
 
-              {/* LEGEND */}
-              <div
-                style={{
-                  borderTop: "1px solid #e5eaee",
-                  padding: "12px 20px",
-                  display: "flex",
-                  gap: 20,
-                  fontSize: 10,
-                  fontWeight: 800,
-                  color: "#64748b",
-                }}
-              >
-                {[
-                  ["VICTIM", "#2563eb"],
-                  ["L1 COLLECTOR", "#d97706"],
-                  ["L2 DISTRIBUTOR", "#dc2626"],
-                  ["L3 TERMINAL", "#7c3aed"],
-                ].map(([label, color]) => (
-                  <div
-                    key={label}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: "50%",
-                        background: color,
-                      }}
-                    />
-                    {label}
-                  </div>
-                ))}
-              </div>
+            {/* LAYER ANALYSIS */}
+            <section className="mb-7 grid gap-5 lg:grid-cols-3">
+              <LayerCard
+                layer="L1"
+                title="Collectors"
+                count={data.layers.L1?.accounts || 0}
+                amount={data.layers.L1?.received || 0}
+                description="Initial collection accounts receiving funds directly from the victim."
+              />
+
+              <LayerCard
+                layer="L2"
+                title="Distributors"
+                count={data.layers.L2?.accounts || 0}
+                amount={data.layers.L2?.received || 0}
+                description="Intermediate accounts distributing funds across the mule network."
+              />
+
+              <LayerCard
+                layer="L3"
+                title="Terminal"
+                count={data.layers.L3?.accounts || 0}
+                amount={data.layers.L3?.received || 0}
+                description="Downstream accounts associated with terminal movement or cash-out."
+              />
             </section>
 
             {/* TIMELINE */}
-            <section
-              style={{
-                background: "#fff",
-                border: "1px solid #dce3e8",
-                borderRadius: 18,
-                padding: 20,
-                marginBottom: 20,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: 15,
-                }}
-              >
+            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+              <div className="mb-5 flex items-center justify-between">
                 <div>
-                  <div
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 900,
-                      color: "#0f766e",
-                      letterSpacing: ".12em",
-                    }}
-                  >
-                    TRANSACTION PROPAGATION
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: 16,
-                      fontWeight: 800,
-                      marginTop: 4,
-                    }}
-                  >
+                  <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
                     Temporal Investigation
                   </div>
+
+                  <h2 className="mt-1 text-xl font-black text-white">
+                    Minute-by-Minute Money Movement
+                  </h2>
                 </div>
 
-                <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 800,
-                    color: "#475569",
-                  }}
-                >
-                  {timelineEdges.length} /{" "}
-                  {data.edges.length} transactions
+                <div className="hidden rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-400 md:block">
+                  {timelineIndex === 9999
+                    ? "FULL TIMELINE"
+                    : `${timelineIndex + 1} EVENTS`}
                 </div>
               </div>
 
-              <input
-                type="range"
-                min="0"
-                max={Math.max(maxTimeline - 1, 0)}
-                value={
-                  Math.min(
-                    timelineIndex,
-                    Math.max(maxTimeline - 1, 0)
-                  )
-                }
-                onChange={(e) =>
-                  setTimelineIndex(Number(e.target.value))
-                }
-                style={{
-                  width: "100%",
-                  accentColor: "#0f766e",
-                }}
-              />
+              <div className="rounded-xl border border-slate-800 bg-[#05080d] p-5">
+                <input
+                  type="range"
+                  min="0"
+                  max={Math.max(maxTimeline - 1, 0)}
+                  value={
+                    timelineIndex === 9999
+                      ? Math.max(maxTimeline - 1, 0)
+                      : timelineIndex
+                  }
+                  onChange={(e) =>
+                    setTimelineIndex(Number(e.target.value))
+                  }
+                  className="w-full accent-cyan-400"
+                />
 
-              {activeTimelineEdge && (
-                <div
-                  style={{
-                    marginTop: 15,
-                    display: "grid",
-                    gridTemplateColumns:
-                      "repeat(4, 1fr)",
-                    gap: 10,
-                  }}
-                >
-                  <TimelineStat
-                    label="TIME"
-                    value={formatTime(
-                      activeTimelineEdge.timestamp
-                    )}
-                  />
-                  <TimelineStat
-                    label="FROM"
-                    value={activeTimelineEdge.source}
-                  />
-                  <TimelineStat
-                    label="TO"
-                    value={activeTimelineEdge.target}
-                  />
-                  <TimelineStat
-                    label="AMOUNT"
-                    value={money(
-                      activeTimelineEdge.amount
-                    )}
-                  />
+                <div className="mt-3 flex justify-between text-[10px] uppercase tracking-widest text-slate-600">
+                  <span>First Event</span>
+                  <span>Latest Event</span>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                {visibleEdges.map((edge, index) => (
+                  <button
+                    key={`${edge.txn_id || index}`}
+                    onClick={() => setSelectedEdge(edge)}
+                    className="w-full rounded-xl border border-slate-800 bg-[#070b11] p-4 text-left transition hover:border-cyan-400/40"
+                  >
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 font-mono text-xs text-cyan-300">
+                          {index + 1}
+                        </div>
+
+                        <div>
+                          <div className="font-mono text-xs text-slate-300">
+                            {edge.source}
+                          </div>
+
+                          <div className="my-1 text-[10px] text-slate-600">
+                            ↓
+                          </div>
+
+                          <div className="font-mono text-xs text-slate-300">
+                            {edge.target}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="font-mono text-sm font-bold text-white">
+                          {money(edge.amount)}
+                        </div>
+
+                        <div className="mt-1 text-[10px] text-slate-500">
+                          {formatTime(edge.timestamp)}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {selectedEdge && (
+                <div className="mt-5 rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5">
+                  <div className="mb-4 flex items-center justify-between">
+                    <div className="text-xs font-bold uppercase tracking-widest text-cyan-300">
+                      Transaction Evidence
+                    </div>
+
+                    <button
+                      onClick={() => setSelectedEdge(null)}
+                      className="text-slate-500 hover:text-white"
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <div className="grid gap-4 md:grid-cols-3">
+                    <InfoBox
+                      label="TRANSACTION"
+                      value={selectedEdge.txn_id || "—"}
+                    />
+
+                    <InfoBox
+                      label="AMOUNT"
+                      value={money(selectedEdge.amount)}
+                    />
+
+                    <InfoBox
+                      label="TIMESTAMP"
+                      value={formatTime(selectedEdge.timestamp)}
+                    />
+
+                    <InfoBox
+                      label="PAYMENT MODE"
+                      value={selectedEdge.mode || "—"}
+                    />
+
+                    <InfoBox
+                      label="SOURCE IP"
+                      value={selectedEdge.ip || "—"}
+                    />
+
+                    <InfoBox
+                      label="DEVICE"
+                      value={selectedEdge.device || "—"}
+                    />
+                  </div>
+
+                  {selectedEdge.narration && (
+                    <div className="mt-4 rounded-xl border border-slate-800 bg-[#05080d] p-4">
+                      <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600">
+                        Narration
+                      </div>
+
+                      <div className="mt-1 font-mono text-xs text-slate-300">
+                        {selectedEdge.narration}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </section>
 
-            {/* LOWER GRID */}
-            <section
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "1.1fr .9fr",
-                gap: 20,
-                marginBottom: 20,
-              }}
-            >
-              {/* RISK */}
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #dce3e8",
-                  borderRadius: 18,
-                  padding: 20,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 900,
-                    color: "#0f766e",
-                    letterSpacing: ".12em",
-                  }}
-                >
-                  RISK INTELLIGENCE
+            {/* ACCOUNT TABLE */}
+            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+              <div className="mb-5">
+                <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
+                  Mule Network Analysis
                 </div>
 
-                <div
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 800,
-                    margin: "5px 0 18px",
-                  }}
-                >
-                  Layer-wise Threat Profile
-                </div>
-
-                {["L1", "L2", "L3"].map((layer) => {
-                  const nodes = data.nodes.filter(
-                    (n) => n.layer === layer
-                  );
-
-                  const avg =
-                    nodes.length > 0
-                      ? nodes.reduce(
-                          (a, b) =>
-                            a + Number(b.risk || 0),
-                          0
-                        ) / nodes.length
-                      : 0;
-
-                  return (
-                    <div
-                      key={layer}
-                      style={{ marginBottom: 17 }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          fontSize: 11,
-                          fontWeight: 800,
-                          marginBottom: 7,
-                        }}
-                      >
-                        <span>{layer} THREAT LEVEL</span>
-                        <span
-                          style={{
-                            color: riskColor(avg),
-                          }}
-                        >
-                          {avg.toFixed(1)}/100
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          height: 8,
-                          background: "#edf1f4",
-                          borderRadius: 99,
-                          overflow: "hidden",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: `${Math.min(
-                              avg,
-                              100
-                            )}%`,
-                            height: "100%",
-                            background: riskColor(avg),
-                            borderRadius: 99,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-
-                <div
-                  style={{
-                    marginTop: 18,
-                    padding: 13,
-                    background: "#f8fafc",
-                    borderRadius: 11,
-                    fontSize: 12,
-                    color: "#475569",
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <b>Detection signals</b>
-                  <br />
-                  High-velocity pass-through · fan-out
-                  dispersion · internal settlement ·
-                  cash-out indicators · foreign IP ·
-                  script/emulator devices
-                </div>
+                <h2 className="mt-1 text-xl font-black text-white">
+                  Account Intelligence
+                </h2>
               </div>
 
-              {/* EVIDENCE */}
-              <div
-                style={{
-                  background: "#fff",
-                  border: "1px solid #dce3e8",
-                  borderRadius: 18,
-                  padding: 20,
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 900,
-                    color: "#0f766e",
-                    letterSpacing: ".12em",
-                  }}
-                >
-                  CASE EVIDENCE
-                </div>
-
-                <div
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 800,
-                    margin: "5px 0 15px",
-                  }}
-                >
-                  Investigation Summary
-                </div>
-
-                <Evidence
-                  label="Siphoned amount"
-                  value={money(
-                    data.summary.total_siphoned
-                  )}
-                />
-                <Evidence
-                  label="Trail accounts"
-                  value={String(
-                    data.summary.accounts_in_trail
-                  )}
-                />
-                <Evidence
-                  label="Transactions"
-                  value={String(
-                    data.summary.transactions
-                  )}
-                />
-                <Evidence
-                  label="First transfer"
-                  value={data.summary.first_transfer}
-                />
-                <Evidence
-                  label="Last transfer"
-                  value={data.summary.last_transfer}
-                />
-                <Evidence
-                  label="Amount to freeze"
-                  value={money(
-                    data.summary.total_to_freeze
-                  )}
-                />
-              </div>
-            </section>
-
-            {/* FREEZE */}
-            <section
-              style={{
-                background: "#fff",
-                border: "1px solid #fecaca",
-                borderRadius: 18,
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  padding: "17px 20px",
-                  background: "#fff7f7",
-                  borderBottom: "1px solid #fee2e2",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 10,
-                    fontWeight: 900,
-                    color: "#dc2626",
-                    letterSpacing: ".12em",
-                  }}
-                >
-                  RECOMMENDED FREEZE ACTION
-                </div>
-
-                <div
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 850,
-                    marginTop: 4,
-                  }}
-                >
-                  Accounts requiring immediate bank hold
-                </div>
-              </div>
-
-              <div
-                style={{
-                  overflowX: "auto",
-                }}
-              >
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: 12,
-                  }}
-                >
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left">
                   <thead>
-                    <tr
-                      style={{
-                        background: "#fafafa",
-                        color: "#64748b",
-                        textAlign: "left",
-                      }}
-                    >
-                      <Th>ACCOUNT</Th>
-                      <Th>BANK</Th>
-                      <Th>IFSC</Th>
-                      <Th>LAYER</Th>
-                      <Th>RISK</Th>
-                      <Th>HELD</Th>
+                    <tr className="border-b border-slate-800 text-[10px] uppercase tracking-widest text-slate-600">
+                      <th className="px-4 py-3">Account</th>
+                      <th className="px-4 py-3">Layer</th>
+                      <th className="px-4 py-3">Bank</th>
+                      <th className="px-4 py-3">Risk</th>
+                      <th className="px-4 py-3">Received</th>
+                      <th className="px-4 py-3">Forwarded</th>
+                      <th className="px-4 py-3">Held</th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {(data.freeze_list || [])
-                      .slice(0, 12)
-                      .map((item) => (
-                        <tr
-                          key={item.account}
-                          style={{
-                            borderTop:
-                              "1px solid #edf0f2",
-                          }}
-                        >
-                          <Td bold>{item.account}</Td>
-                          <Td>{item.bank || "—"}</Td>
-                          <Td>{item.ifsc || "—"}</Td>
-                          <Td>
+                    {visibleNodes.map((node) => (
+                      <tr
+                        key={node.account}
+                        onClick={() => setSelected(node)}
+                        className="cursor-pointer border-b border-slate-900 transition hover:bg-slate-900/60"
+                      >
+                        <td className="px-4 py-4">
+                          <div className="font-mono text-xs font-bold text-white">
+                            {node.account}
+                          </div>
+
+                          <div className="mt-1 text-[10px] text-slate-600">
+                            {node.ifsc || "IFSC unavailable"}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <span
+                            className="rounded-md px-2 py-1 text-[9px] font-black"
+                            style={{
+                              color: layerColor(node.layer),
+                              backgroundColor: `${layerColor(
+                                node.layer
+                              )}15`,
+                            }}
+                          >
+                            {node.layer || `HOP ${node.hop}`}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-4 text-xs text-slate-400">
+                          {node.bank || "—"}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-2">
+                            <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-800">
+                              <div
+                                className="h-full rounded-full"
+                                style={{
+                                  width: `${Math.min(
+                                    Number(node.risk || 0),
+                                    100
+                                  )}%`,
+                                  backgroundColor: riskColor(node.risk),
+                                }}
+                              />
+                            </div>
+
                             <span
+                              className="font-mono text-xs font-bold"
                               style={{
-                                color: layerColor(
-                                  item.layer
-                                ),
-                                fontWeight: 850,
+                                color: riskColor(node.risk),
                               }}
                             >
-                              {item.layer}
+                              {node.risk ?? "—"}
                             </span>
-                          </Td>
-                          <Td>
-                            <span
-                              style={{
-                                color: riskColor(
-                                  item.risk
-                                ),
-                                fontWeight: 900,
-                              }}
-                            >
-                              {num(item.risk)}
-                            </span>
-                          </Td>
-                          <Td bold>
-                            {money(item.held)}
-                          </Td>
-                        </tr>
-                      ))}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-4 font-mono text-xs text-slate-300">
+                          {shortMoney(node.received)}
+                        </td>
+
+                        <td className="px-4 py-4 font-mono text-xs text-slate-300">
+                          {shortMoney(node.forwarded)}
+                        </td>
+
+                        <td className="px-4 py-4 font-mono text-xs text-red-300">
+                          {shortMoney(node.held)}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             </section>
+
+            {/* CASE EVIDENCE */}
+            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+              <div className="mb-5">
+                <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
+                  Case Evidence
+                </div>
+
+                <h2 className="mt-1 text-xl font-black text-white">
+                  Investigation Record
+                </h2>
+              </div>
+
+              <div className="grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-slate-800 bg-[#05080d] p-5">
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-slate-600">
+                    Victim Account
+                  </div>
+
+                  <div className="mt-2 font-mono text-lg font-bold text-cyan-300">
+                    {data.victim}
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <InfoBox
+                      label="SIPHONED"
+                      value={money(data.summary.total_siphoned)}
+                    />
+
+                    <InfoBox
+                      label="ACCOUNTS"
+                      value={num(data.summary.accounts_in_trail)}
+                    />
+
+                    <InfoBox
+                      label="TRANSACTIONS"
+                      value={num(data.summary.transactions)}
+                    />
+
+                    <InfoBox
+                      label="FREEZE"
+                      value={money(data.summary.total_to_freeze)}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-red-500/20 bg-red-500/5 p-5">
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-red-400">
+                    Freeze Recommendation
+                  </div>
+
+                  <div className="mt-2 text-3xl font-black text-white">
+                    {data.freeze_list?.length || 0}
+                  </div>
+
+                  <div className="mt-1 text-xs text-slate-400">
+                    accounts identified in the verified trace for potential
+                    investigation / freeze action.
+                  </div>
+
+                  <div className="mt-5 max-h-48 space-y-2 overflow-y-auto">
+                    {(data.freeze_list || []).map((node) => (
+                      <div
+                        key={node.account}
+                        className="flex items-center justify-between rounded-lg border border-slate-800 bg-[#05080d] px-3 py-2"
+                      >
+                        <span className="font-mono text-[11px] text-slate-300">
+                          {node.account}
+                        </span>
+
+                        <span className="text-[9px] font-black uppercase tracking-widest text-red-400">
+                          FLAGGED
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* FOOTER */}
+            <footer className="border-t border-slate-900 py-8 text-center">
+              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-slate-700">
+                PEHRA · Digital Financial Crime Intelligence
+              </div>
+
+              <div className="mt-2 text-[9px] text-slate-800">
+                Trace data displayed from verified local investigation
+                backend.
+              </div>
+            </footer>
           </>
         )}
 
         {!data && !loading && !error && (
-          <div
-            style={{
-              background: "#fff",
-              border: "1px solid #dce3e8",
-              borderRadius: 18,
-              padding: 70,
-              textAlign: "center",
-              color: "#64748b",
-            }}
-          >
-            Enter a victim account to begin investigation.
+          <div className="flex min-h-[400px] items-center justify-center rounded-2xl border border-slate-800 bg-[#0a0f17]">
+            <div className="text-center">
+              <div className="text-4xl">⌕</div>
+
+              <div className="mt-4 text-lg font-bold text-white">
+                Ready for Investigation
+              </div>
+
+              <div className="mt-2 text-sm text-slate-500">
+                Enter an account ID to begin tracing.
+              </div>
+            </div>
           </div>
         )}
-
-        <footer
-          style={{
-            textAlign: "center",
-            color: "#94a3b8",
-            fontSize: 10,
-            fontWeight: 700,
-            marginTop: 30,
-            letterSpacing: ".08em",
-          }}
-        >
-          PEHRA · LOCAL DIGITAL FORENSICS · 4-HOP TRACE ENGINE
-        </footer>
       </div>
     </main>
   );
 }
 
-function KPI({
+/* ---------------- COMPONENTS ---------------- */
+
+function StatCard({
   label,
   value,
   accent,
@@ -1515,210 +1117,152 @@ function KPI({
   value: string;
   accent: string;
 }) {
+  const accentMap: Record<string, string> = {
+    cyan: "text-cyan-300 border-cyan-400/20",
+    blue: "text-blue-300 border-blue-400/20",
+    purple: "text-purple-300 border-purple-400/20",
+    red: "text-red-300 border-red-400/20",
+    amber: "text-amber-300 border-amber-400/20",
+  };
+
   return (
     <div
-      style={{
-        background: "#fff",
-        border: "1px solid #dce3e8",
-        borderRadius: 15,
-        padding: 16,
-        position: "relative",
-        overflow: "hidden",
-      }}
+      className={`rounded-2xl border bg-[#0a0f17] p-5 ${accentMap[accent] || ""}`}
     >
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 4,
-          background: accent,
-        }}
+      <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-slate-600">
+        {label}
+      </div>
+
+      <div className="mt-2 text-2xl font-black tracking-tight text-white">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function InfoBox({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-800 bg-[#05080d] p-4">
+      <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600">
+        {label}
+      </div>
+
+      <div className="mt-2 break-words font-mono text-xs font-bold text-slate-300">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  valueClass,
+}: {
+  label: string;
+  value: string;
+  valueClass?: string;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-slate-800/70 pb-2">
+      <span className="text-[9px] font-bold uppercase tracking-widest text-slate-600">
+        {label}
+      </span>
+
+      <span
+        className={`max-w-[190px] break-words text-right font-mono text-xs font-bold text-slate-300 ${
+          valueClass || ""
+        }`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function Legend({
+  color,
+  label,
+}: {
+  color: string;
+  label: string;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span
+        className="h-2 w-2 rounded-full"
+        style={{ backgroundColor: color }}
       />
 
-      <div
-        style={{
-          fontSize: 9,
-          fontWeight: 900,
-          color: "#64748b",
-          letterSpacing: ".1em",
-          marginBottom: 8,
-        }}
-      >
-        {label}
-      </div>
-
-      <div
-        style={{
-          fontSize: 21,
-          fontWeight: 850,
-          letterSpacing: "-.03em",
-        }}
-      >
-        {value}
-      </div>
+      <span>{label}</span>
     </div>
   );
 }
 
-function Detail({
-  label,
-  value,
-  valueColor,
+function LayerCard({
+  layer,
+  title,
+  count,
+  amount,
+  description,
 }: {
-  label: string;
-  value: string;
-  valueColor?: string;
+  layer: string;
+  title: string;
+  count: number;
+  amount: number;
+  description: string;
 }) {
+  const color = layerColor(layer);
+
   return (
     <div
+      className="rounded-2xl border bg-[#0a0f17] p-6"
       style={{
-        display: "flex",
-        justifyContent: "space-between",
-        gap: 10,
-        padding: "8px 0",
-        borderBottom: "1px solid #eef1f3",
+        borderColor: `${color}30`,
       }}
     >
-      <span
-        style={{
-          color: "#64748b",
-          fontSize: 10,
-          fontWeight: 700,
-        }}
-      >
-        {label}
-      </span>
+      <div className="flex items-center justify-between">
+        <div
+          className="rounded-lg px-3 py-2 text-xs font-black"
+          style={{
+            color,
+            backgroundColor: `${color}12`,
+          }}
+        >
+          {layer}
+        </div>
 
-      <span
-        style={{
-          fontSize: 10,
-          fontWeight: 800,
-          color: valueColor || "#263442",
-          textAlign: "right",
-          maxWidth: "65%",
-          wordBreak: "break-word",
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function TimelineStat({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div
-      style={{
-        background: "#f8fafc",
-        border: "1px solid #e4e9ed",
-        borderRadius: 10,
-        padding: 11,
-      }}
-    >
-      <div
-        style={{
-          fontSize: 8,
-          color: "#94a3b8",
-          fontWeight: 900,
-          letterSpacing: ".1em",
-          marginBottom: 5,
-        }}
-      >
-        {label}
+        <div
+          className="text-2xl font-black"
+          style={{
+            color,
+          }}
+        >
+          {count}
+        </div>
       </div>
 
-      <div
-        style={{
-          fontSize: 11,
-          fontWeight: 800,
-          wordBreak: "break-word",
-        }}
-      >
-        {value}
+      <h3 className="mt-5 text-lg font-black text-white">{title}</h3>
+
+      <p className="mt-2 text-xs leading-5 text-slate-500">
+        {description}
+      </p>
+
+      <div className="mt-5 border-t border-slate-800 pt-4">
+        <div className="text-[9px] font-bold uppercase tracking-widest text-slate-600">
+          RECEIVED
+        </div>
+
+        <div className="mt-1 font-mono text-sm font-bold text-slate-300">
+          {money(amount)}
+        </div>
       </div>
     </div>
-  );
-}
-
-function Evidence({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        gap: 15,
-        padding: "10px 0",
-        borderBottom: "1px solid #edf0f2",
-      }}
-    >
-      <span
-        style={{
-          color: "#64748b",
-          fontSize: 11,
-          fontWeight: 700,
-        }}
-      >
-        {label}
-      </span>
-
-      <span
-        style={{
-          fontSize: 11,
-          fontWeight: 850,
-          textAlign: "right",
-        }}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function Th({ children }: { children: React.ReactNode }) {
-  return (
-    <th
-      style={{
-        padding: "11px 14px",
-        fontSize: 9,
-        fontWeight: 900,
-        letterSpacing: ".08em",
-      }}
-    >
-      {children}
-    </th>
-  );
-}
-
-function Td({
-  children,
-  bold = false,
-}: {
-  children: React.ReactNode;
-  bold?: boolean;
-}) {
-  return (
-    <td
-      style={{
-        padding: "12px 14px",
-        fontWeight: bold ? 800 : 600,
-        whiteSpace: "nowrap",
-      }}
-    >
-      {children}
-    </td>
   );
 }

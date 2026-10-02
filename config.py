@@ -1,7 +1,7 @@
 """Module B settings. Change all thresholds / weights here."""
 from pathlib import Path
 
-OUT_DIR = Path(__file__).parent / "out"
+OUT_DIR = Path(__file__).parent / "backend-data"
 
 # Path to the transactions CSV. By default it is looked up next to this file.
 # If data.csv is somewhere else, replace it with the full path, e.g.

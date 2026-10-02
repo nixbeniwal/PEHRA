@@ -1,0 +1,8 @@
+model,tp,fp,fn,precision,recall,f1
+"final risk >= 50 (uses markers, circular)",1073,0,0,1.0,1.0,1.0
+behaviour-only >= 20,688,2710,385,0.2025,0.6412,0.3078
+behaviour-only >= 30,688,1145,385,0.3753,0.6412,0.4735
+behaviour-only >= 40,595,431,478,0.5799,0.5545,0.5669
+behaviour-only >= 50,466,50,607,0.9031,0.4343,0.5865
+behaviour-only >= 60,319,6,754,0.9815,0.2973,0.4564
+behaviour-only >= 70,93,0,980,1.0,0.0867,0.1595

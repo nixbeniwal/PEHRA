@@ -1,0 +1,239 @@
+acc,bank,role,risk,flag,ml_prob
+SBIN10013930,State Bank of India,,19.1,False,0.9996
+HDFC10013219,HDFC Bank,,0.0,False,0.9828
+ICIC10012597,ICICI Bank,,0.0,False,0.9828
+BARB10003819,Bank of Baroda,,0.0,False,0.9828
+AXIS10013940,Axis Bank,,0.0,False,0.9828
+ICIC10003571,ICICI Bank,,0.0,False,0.9828
+AXIS10024686,Axis Bank,,0.0,False,0.9828
+BARB10015425,Bank of Baroda,,0.0,False,0.9828
+KKBK10019861,Kotak Mahindra Bank,,0.0,False,0.9828
+PUNB10007692,Punjab National Bank,,0.0,False,0.9828
+KKBK10019511,Kotak Mahindra Bank,,0.0,False,0.9828
+AIRP10024358,Airtel Payments Bank,,0.0,False,0.9828
+HDFC10007727,HDFC Bank,,0.0,False,0.9828
+BARB10012152,Bank of Baroda,,0.0,False,0.9828
+AXIS10023656,Axis Bank,,0.0,False,0.9828
+SBIN10010928,State Bank of India,,0.0,False,0.9828
+AIRP10002164,Airtel Payments Bank,,0.0,False,0.9828
+SBIN10012014,State Bank of India,,0.0,False,0.9828
+PUNB10012109,Punjab National Bank,,0.0,False,0.9828
+AIRP10011235,Airtel Payments Bank,,0.0,False,0.9828
+PUNB10004557,Punjab National Bank,,0.0,False,0.9828
+SBIN10014242,State Bank of India,,0.0,False,0.9828
+PUNB10012312,Punjab National Bank,,0.0,False,0.9828
+BARB10004992,Bank of Baroda,,0.0,False,0.9828
+ICIC10016503,ICICI Bank,,0.0,False,0.9828
+AIRP10011132,Airtel Payments Bank,,0.0,False,0.9828
+AIRP10001597,Airtel Payments Bank,,0.0,False,0.9828
+SBIN10024430,State Bank of India,,0.0,False,0.9828
+KKBK10014608,Kotak Mahindra Bank,,0.0,False,0.9828
+PUNB10023937,Punjab National Bank,,0.0,False,0.9828
+PYTM10005862,Paytm Payments Bank,,0.0,False,0.9828
+KKBK10005565,Kotak Mahindra Bank,,0.0,False,0.9828
+AIRP10017736,Airtel Payments Bank,,0.0,False,0.9828
+KKBK10002999,Kotak Mahindra Bank,,0.0,False,0.9828
+IPOS10018386,India Post Payments Bank,,0.0,False,0.9828
+HDFC10006799,HDFC Bank,,0.0,False,0.9828
+AXIS10004653,Axis Bank,,0.0,False,0.9828
+ICIC10021029,ICICI Bank,,0.0,False,0.9828
+PUNB10015176,Punjab National Bank,,0.0,False,0.982
+HDFC10011173,HDFC Bank,,0.0,False,0.982
+AXIS10021612,Axis Bank,,0.0,False,0.982
+PYTM10016416,Paytm Payments Bank,,0.0,False,0.982
+KKBK10010472,Kotak Mahindra Bank,,0.0,False,0.982
+SBIN10024146,State Bank of India,,0.0,False,0.982
+ICIC10016914,ICICI Bank,,0.0,False,0.982
+PUNB10005667,Punjab National Bank,,0.0,False,0.982
+PYTM10009498,Paytm Payments Bank,,0.0,False,0.982
+SBIN10016351,State Bank of India,,0.0,False,0.982
+IPOS10004183,India Post Payments Bank,,0.0,False,0.982
+AXIS10009910,Axis Bank,,0.0,False,0.982
+SBIN10011583,State Bank of India,,0.0,False,0.982
+HDFC10001884,HDFC Bank,,0.0,False,0.982
+AIRP10002718,Airtel Payments Bank,,0.0,False,0.982
+BARB10023879,Bank of Baroda,,0.0,False,0.982
+AIRP10024434,Airtel Payments Bank,,0.0,False,0.982
+AXIS10008755,Axis Bank,,0.0,False,0.982
+HDFC10013421,HDFC Bank,,0.0,False,0.982
+KKBK10002550,Kotak Mahindra Bank,,0.0,False,0.982
+AXIS10002237,Axis Bank,,0.0,False,0.982
+AXIS10020028,Axis Bank,,0.0,False,0.982
+AIRP10009526,Airtel Payments Bank,,0.0,False,0.982
+PUNB10012341,Punjab National Bank,,0.0,False,0.982
+ICIC10010804,ICICI Bank,,0.0,False,0.982
+PYTM10013847,Paytm Payments Bank,,0.0,False,0.982
+ICIC10017858,ICICI Bank,,0.0,False,0.982
+AXIS10016565,Axis Bank,,0.0,False,0.9818
+HDFC10016478,HDFC Bank,,0.0,False,0.9818
+IPOS10014044,India Post Payments Bank,,0.0,False,0.9818
+ICIC10024546,ICICI Bank,,0.0,False,0.9818
+AIRP10024392,Airtel Payments Bank,,0.0,False,0.9818
+BARB10018234,Bank of Baroda,,0.0,False,0.9818
+PUNB10009708,Punjab National Bank,,0.0,False,0.9818
+PUNB10017365,Punjab National Bank,,0.0,False,0.9818
+AXIS10021533,Axis Bank,,0.0,False,0.9818
+PYTM10022160,Paytm Payments Bank,,0.0,False,0.9818
+BARB10006186,Bank of Baroda,,0.0,False,0.9818
+PYTM10007402,Paytm Payments Bank,,0.0,False,0.9818
+KKBK10004475,Kotak Mahindra Bank,,0.0,False,0.9818
+AXIS10017707,Axis Bank,,0.0,False,0.9818
+HDFC10003194,HDFC Bank,,0.0,False,0.9818
+AIRP10014441,Airtel Payments Bank,,0.0,False,0.9818
+PUNB10015562,Punjab National Bank,,0.0,False,0.9818
+IPOS10004856,India Post Payments Bank,,0.0,False,0.9818
+PUNB10016994,Punjab National Bank,,0.0,False,0.9818
+AIRP10019035,Airtel Payments Bank,,0.0,False,0.9818
+KKBK10011089,Kotak Mahindra Bank,,0.0,False,0.9818
+KKBK10003416,Kotak Mahindra Bank,,0.0,False,0.9818
+IPOS10007380,India Post Payments Bank,,0.0,False,0.9818
+KKBK10018523,Kotak Mahindra Bank,,0.0,False,0.9818
+BARB10007637,Bank of Baroda,,0.0,False,0.9818
+SBIN10018876,State Bank of India,,0.0,False,0.9818
+AXIS10006784,Axis Bank,,0.0,False,0.9818
+KKBK10020466,Kotak Mahindra Bank,,0.0,False,0.9818
+BARB10005110,Bank of Baroda,,0.0,False,0.9818
+PYTM10013592,Paytm Payments Bank,,0.0,False,0.9818
+AIRP10019213,Airtel Payments Bank,,0.0,False,0.9818
+PUNB10002501,Punjab National Bank,,0.0,False,0.9818
+KKBK10009484,Kotak Mahindra Bank,,0.0,False,0.9818
+PUNB10003057,Punjab National Bank,,0.0,False,0.981
+HDFC10010742,HDFC Bank,,0.0,False,0.981
+BARB10022116,Bank of Baroda,,0.0,False,0.981
+ICIC10002573,ICICI Bank,,0.0,False,0.981
+KKBK10016118,Kotak Mahindra Bank,,0.0,False,0.981
+ICIC10020622,ICICI Bank,,0.0,False,0.981
+IPOS10008245,India Post Payments Bank,,0.0,False,0.981
+IPOS10017679,India Post Payments Bank,,0.0,False,0.981
+BARB10010825,Bank of Baroda,,0.0,False,0.981
+PUNB10023100,Punjab National Bank,,0.0,False,0.981
+ICIC10014823,ICICI Bank,,0.0,False,0.981
+IPOS10005419,India Post Payments Bank,,0.0,False,0.981
+IPOS10013945,India Post Payments Bank,,0.0,False,0.981
+PYTM10007644,Paytm Payments Bank,,0.0,False,0.981
+BARB10014936,Bank of Baroda,,0.0,False,0.981
+KKBK10010859,Kotak Mahindra Bank,,0.0,False,0.981
+IPOS10024984,India Post Payments Bank,,0.0,False,0.981
+AIRP10014913,Airtel Payments Bank,,19.1,False,0.981
+PUNB10003162,Punjab National Bank,,0.0,False,0.981
+PYTM10006501,Paytm Payments Bank,,0.0,False,0.981
+AIRP10007285,Airtel Payments Bank,,19.1,False,0.981
+KKBK10018364,Kotak Mahindra Bank,,0.0,False,0.981
+AXIS10020842,Axis Bank,,0.0,False,0.981
+PYTM10008082,Paytm Payments Bank,,0.0,False,0.981
+BARB10020636,Bank of Baroda,,0.0,False,0.981
+IPOS10016187,India Post Payments Bank,,0.0,False,0.981
+AXIS10023146,Axis Bank,,0.0,False,0.981
+AXIS10005851,Axis Bank,,0.0,False,0.981
+PYTM10014298,Paytm Payments Bank,,0.0,False,0.981
+SBIN10015787,State Bank of India,,0.0,False,0.981
+AIRP10003982,Airtel Payments Bank,,0.0,False,0.981
+SBIN10014641,State Bank of India,,0.0,False,0.981
+SBIN10016602,State Bank of India,,0.0,False,0.9797
+IPOS10002726,India Post Payments Bank,,0.0,False,0.9797
+ICIC10013693,ICICI Bank,,0.0,False,0.9797
+BARB10023976,Bank of Baroda,,0.0,False,0.9797
+AXIS10022927,Axis Bank,,0.0,False,0.9797
+ICIC10010898,ICICI Bank,,0.0,False,0.9797
+BARB10016853,Bank of Baroda,,0.0,False,0.9797
+PYTM10010786,Paytm Payments Bank,,0.0,False,0.9797
+ICIC10024454,ICICI Bank,,0.0,False,0.9797
+ICIC10021380,ICICI Bank,,0.0,False,0.9797
+AXIS10003021,Axis Bank,,0.0,False,0.9797
+KKBK10009925,Kotak Mahindra Bank,,0.0,False,0.9797
+IPOS10021800,India Post Payments Bank,,0.0,False,0.9797
+IPOS10023403,India Post Payments Bank,,0.0,False,0.9797
+AXIS10002520,Axis Bank,,0.0,False,0.9797
+BARB10021770,Bank of Baroda,,0.0,False,0.9797
+KKBK10021595,Kotak Mahindra Bank,,0.0,False,0.9797
+KKBK10020520,Kotak Mahindra Bank,,0.0,False,0.9797
+AXIS10020841,Axis Bank,,0.0,False,0.9797
+BARB10002415,Bank of Baroda,,0.0,False,0.9797
+IPOS10006208,India Post Payments Bank,,0.0,False,0.9797
+IPOS10017883,India Post Payments Bank,,0.0,False,0.9797
+BARB10005518,Bank of Baroda,,0.0,False,0.9797
+AIRP10007006,Airtel Payments Bank,,0.0,False,0.9797
+AIRP10011681,Airtel Payments Bank,,0.0,False,0.9797
+HDFC10002715,HDFC Bank,,0.0,False,0.9797
+BARB10008662,Bank of Baroda,,26.2,False,0.9772
+PYTM10002181,Paytm Payments Bank,,26.2,False,0.956
+PUNB10010636,Punjab National Bank,,22.5,False,0.9518
+ICIC10016120,ICICI Bank,,26.2,False,0.9448
+AXIS10004285,Axis Bank,,22.5,False,0.9442
+ICIC10024007,ICICI Bank,,26.2,False,0.9433
+SBIN10009337,State Bank of India,,22.5,False,0.9301
+PYTM10012661,Paytm Payments Bank,,19.1,False,0.9283
+BARB10016839,Bank of Baroda,,14.7,False,0.9276
+PYTM10004284,Paytm Payments Bank,,19.1,False,0.9202
+HDFC10022942,HDFC Bank,,19.1,False,0.9148
+AXIS10009753,Axis Bank,,21.8,False,0.9148
+AIRP10009735,Airtel Payments Bank,,22.5,False,0.9136
+BARB10004734,Bank of Baroda,,19.1,False,0.9109
+AXIS10023951,Axis Bank,,22.5,False,0.9089
+KKBK10007507,Kotak Mahindra Bank,,19.1,False,0.9029
+HDFC10021432,HDFC Bank,,26.2,False,0.8994
+BARB10011558,Bank of Baroda,,26.2,False,0.8705
+AXIS10003988,Axis Bank,,22.5,False,0.8655
+KKBK10008166,Kotak Mahindra Bank,,19.1,False,0.8445
+AIRP10020873,Airtel Payments Bank,,19.1,False,0.8445
+AXIS10004725,Axis Bank,,22.5,False,0.8243
+HDFC10023568,HDFC Bank,,22.5,False,0.8231
+HDFC10023378,HDFC Bank,,22.5,False,0.8231
+AIRP10003609,Airtel Payments Bank,,26.2,False,0.8147
+IPOS10008870,India Post Payments Bank,,26.2,False,0.8141
+BARB10004084,Bank of Baroda,,22.5,False,0.8013
+SBIN10014381,State Bank of India,,22.5,False,0.7962
+ICIC10008982,ICICI Bank,,22.5,False,0.7855
+HDFC10022013,HDFC Bank,,22.5,False,0.7855
+KKBK10024433,Kotak Mahindra Bank,,22.5,False,0.7855
+KKBK10019011,Kotak Mahindra Bank,,22.5,False,0.7855
+SBIN10007963,State Bank of India,,22.5,False,0.778
+SBIN10007625,State Bank of India,,19.1,False,0.7737
+SBIN10017180,State Bank of India,,19.1,False,0.7646
+IPOS10014930,India Post Payments Bank,,19.1,False,0.7533
+BARB10010793,Bank of Baroda,,22.5,False,0.7497
+KKBK10005434,Kotak Mahindra Bank,,22.5,False,0.7497
+KKBK10002613,Kotak Mahindra Bank,,19.1,False,0.7477
+BARB10007052,Bank of Baroda,,19.1,False,0.7446
+PUNB10011044,Punjab National Bank,,22.5,False,0.7435
+ICIC10016106,ICICI Bank,,22.5,False,0.7339
+BARB10019601,Bank of Baroda,,22.5,False,0.7335
+HDFC10011139,HDFC Bank,,22.5,False,0.7335
+AXIS10022772,Axis Bank,,22.5,False,0.7335
+IPOS10009178,India Post Payments Bank,,19.1,False,0.7314
+IPOS10013747,India Post Payments Bank,,19.1,False,0.7314
+IPOS10020375,India Post Payments Bank,,22.5,False,0.7264
+AXIS10004809,Axis Bank,,19.1,False,0.7186
+ICIC10016484,ICICI Bank,,19.1,False,0.7096
+KKBK10008214,Kotak Mahindra Bank,,22.5,False,0.6979
+AXIS10016720,Axis Bank,,22.5,False,0.6979
+BARB10015816,Bank of Baroda,,19.1,False,0.6795
+AXIS10024110,Axis Bank,,19.1,False,0.6674
+ICIC10002114,ICICI Bank,,22.5,False,0.6654
+IPOS10021041,India Post Payments Bank,,22.5,False,0.6654
+ICIC10013775,ICICI Bank,,19.1,False,0.6607
+KKBK10011390,Kotak Mahindra Bank,,19.1,False,0.6541
+ICIC10024606,ICICI Bank,,22.5,False,0.6476
+PYTM10010514,Paytm Payments Bank,,19.1,False,0.6463
+AXIS10007274,Axis Bank,,26.5,False,0.6367
+PUNB10019951,Punjab National Bank,,22.5,False,0.6356
+BARB10008743,Bank of Baroda,,22.5,False,0.6326
+IPOS10024022,India Post Payments Bank,,19.1,False,0.6213
+HDFC10015953,HDFC Bank,,19.1,False,0.6213
+PUNB10010313,Punjab National Bank,,19.1,False,0.6146
+PUNB10013658,Punjab National Bank,,22.5,False,0.6097
+KKBK10021179,Kotak Mahindra Bank,,19.1,False,0.5983
+PYTM10015726,Paytm Payments Bank,,19.1,False,0.5983
+IPOS10002893,India Post Payments Bank,,19.1,False,0.5983
+PYTM10013016,Paytm Payments Bank,,19.1,False,0.5983
+KKBK10018540,Kotak Mahindra Bank,,22.5,False,0.5943
+KKBK10012508,Kotak Mahindra Bank,,19.1,False,0.5713
+KKBK10005917,Kotak Mahindra Bank,,19.1,False,0.5647
+HDFC10021849,HDFC Bank,,19.1,False,0.5562
+PUNB10013504,Punjab National Bank,,28.9,False,0.5511
+BARB10022830,Bank of Baroda,,22.5,False,0.5426
+PYTM10014726,Paytm Payments Bank,,21.8,False,0.5383
+PYTM10018806,Paytm Payments Bank,,12.0,False,0.516
+BARB10003670,Bank of Baroda,,12.0,False,0.516
+IPOS10024683,India Post Payments Bank,,22.5,False,0.5135
+PUNB10003339,Punjab National Bank,,19.1,False,0.5042

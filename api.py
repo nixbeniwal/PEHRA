@@ -23,6 +23,7 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "https://pehra.pages.dev",
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -779,4 +780,67 @@ def ml_review(
             "ml_review_queue.csv",
             limit,
         )
+    }
+# ---------- syndicates ----------
+
+@app.get("/syndicates")
+def syndicates():
+    path = OUT / "syndicates.csv"
+    if not path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="syndicates.csv not found - run python3 syndicates.py first"
+        )
+    return {"rows": to_records(pd.read_csv(path))}
+
+
+@app.get("/syndicates/{sid}")
+def syndicate_detail(sid: str):
+    sid = sid.upper()
+
+    syn_path = OUT / "syndicates.csv"
+    cases_path = OUT / "syndicate_cases.csv"
+    accounts_path = OUT / "syndicate_accounts.csv"
+    links_path = OUT / "syndicate_links.csv"
+
+    if not syn_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="syndicates.csv not found"
+        )
+
+    syn_df = pd.read_csv(syn_path)
+
+    row = syn_df[
+        syn_df["syndicate_id"].astype(str).str.upper() == sid
+    ]
+
+    if row.empty:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Syndicate {sid} not found"
+        )
+
+    syn = row.iloc[0].to_dict()
+
+    def read_filtered(path):
+        if not path.exists():
+            return []
+
+        df = pd.read_csv(path)
+
+        if "syndicate_id" not in df.columns:
+            return []
+
+        df = df[
+            df["syndicate_id"].astype(str).str.upper() == sid
+        ]
+
+        return to_records(df)
+
+    return {
+        "syndicate": syn,
+        "cases": read_filtered(cases_path),
+        "accounts": read_filtered(accounts_path),
+        "links": read_filtered(links_path),
     }
