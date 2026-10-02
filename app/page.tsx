@@ -277,6 +277,41 @@ export default function Home() {
       <PortalSidebar />
 
       <div className="mx-auto max-w-[1600px] px-6 py-7 lg:ml-[255px]">
+
+      {/* GOVERNMENT PORTAL TOOLBAR */}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="text-sm font-semibold text-slate-900">
+            पहरा
+          </div>
+
+          <span className="text-slate-300">›</span>
+
+          <div className="text-sm font-medium text-slate-500">
+            Investigation Portal
+          </div>
+
+          <span className="text-slate-300">›</span>
+
+          <div className="text-sm font-semibold text-slate-700">
+            Money Trail Intelligence
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="text-xs font-bold text-emerald-700">
+              ENGINE ONLINE
+            </span>
+          </div>
+
+          <div className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600">
+            OFFLINE-FIRST
+          </div>
+        </div>
+      </div>
+
         {/* HERO */}
         <section id="top" className="scroll-mt-24 mb-7">
           <div className="mb-2 text-xs font-bold uppercase tracking-[0.3em] text-cyan-400">
@@ -296,11 +331,42 @@ export default function Home() {
         </section>
 
         {/* SEARCH */}
-        <section id="investigation" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-5 shadow-2xl">
+        
+<div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+  <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+      Investigation Mode
+    </div>
+    <div className="mt-1 text-sm font-bold text-slate-900">
+      Financial Trail Analysis
+    </div>
+  </div>
+
+  <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+      Intelligence Engine
+    </div>
+    <div className="mt-1 flex items-center gap-2 text-sm font-bold text-emerald-700">
+      <span className="h-2 w-2 rounded-full bg-emerald-500" />
+      Operational
+    </div>
+  </div>
+
+  <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+      Data Processing
+    </div>
+    <div className="mt-1 text-sm font-bold text-slate-900">
+      Local / Offline
+    </div>
+  </div>
+</div>
+
+<section id="investigation" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-5 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <div>
               <div className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                Investigation Target
+                CASE / ACCOUNT SEARCH
               </div>
 
               <div className="mt-1 text-sm text-slate-600">
@@ -331,7 +397,7 @@ export default function Home() {
               disabled={loading}
               className="h-12 rounded-xl bg-cyan-400 px-7 text-sm font-black tracking-wide text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? "TRACING..." : "TRACE MONEY"}
+              {loading ? "TRACING..." : "TRACE MONEY FLOW"}
             </button>
           </div>
 
