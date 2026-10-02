@@ -32,7 +32,8 @@ CFG = dict(
     max_templates=300,      # if there are more distinct templates than this, the rarity check is disabled (safety)
 
     # ---- pass-through ----
-    big_amt=5000.0,         # smaller transfers are not pass-through candidates (normal p99 ~ 12k, median ~ 900)
+    big_amt=5000.0,
+    min_case_amt=5000.0,  # SOS high-severity case threshold         # smaller transfers are not pass-through candidates (normal p99 ~ 12k, median ~ 900)
     pt_ratio=0.90,          # >= 90% of the inbound amount was forwarded onward
     link_min_ratio=0.50,    # a trace link is created when >= 50% was forwarded onward
     pt_window_s=3600,       # max window for forwarding

@@ -439,6 +439,119 @@ def find_victims(T, F, H):
 # --------------------------------------------------------------------------------------
 # 7. Build / save
 # --------------------------------------------------------------------------------------
+
+def requested_mule_indicators(T):
+    """
+    Four requested mule indicators:
+      - explicit wallet-payment narration
+      - explicit P2P crypto narration
+      - foreign IP evidence
+      - Web_Emulator / Linux_Script evidence
+
+    PYTM/AIRP alone are not treated as wallet evidence.
+    """
+
+    src = T["src"]
+    meta = T["meta"]
+    accs = T["accs"]
+
+    wallet_ids = set()
+    crypto_ids = set()
+    foreign_ids = set()
+    headless_ids = set()
+
+    def norm(value):
+        if value is None:
+            return ""
+        try:
+            if pd.isna(value):
+                return ""
+        except Exception:
+            pass
+        return str(value).strip()
+
+    for rid in range(len(meta)):
+        row = meta.iloc[rid]
+
+        narration = norm(
+            row.get("Narration", row.get("narration", ""))
+        ).upper()
+
+        ip = norm(
+            row.get("IP_Address", row.get("IP", ""))
+        )
+
+        device = norm(
+            row.get("Device_Type", row.get("device_type", ""))
+        ).upper()
+
+        try:
+            account_id = int(src[rid])
+        except Exception:
+            account_id = int(src.iloc[rid])
+
+        # Explicit wallet evidence.
+        if (
+            re.search(r"\bWALLET\b", narration)
+            or re.search(r"WALLET_LOAD|WALLETLOAD", narration)
+        ):
+            wallet_ids.add(account_id)
+
+        # Explicit P2P crypto evidence.
+        if re.search(
+            r"P2P[_\s-]*CRYPTO|CRYPTO[_\s-]*P2P",
+            narration
+        ):
+            crypto_ids.add(account_id)
+
+        # Foreign IP evidence.
+        if ip.startswith(("185.", "194.")):
+            foreign_ids.add(account_id)
+
+        # Headless/script evidence.
+        if device in {"WEB_EMULATOR", "LINUX_SCRIPT"}:
+            headless_ids.add(account_id)
+
+    mule_ids = (
+        wallet_ids
+        | crypto_ids
+        | foreign_ids
+        | headless_ids
+    )
+
+    def actual(ids):
+        result = []
+        for i in sorted(ids):
+            try:
+                result.append(accs[i])
+            except Exception:
+                result.append(i)
+        return result
+
+    wallet_actual = actual(wallet_ids)
+    crypto_actual = actual(crypto_ids)
+    foreign_actual = actual(foreign_ids)
+    headless_actual = actual(headless_ids)
+    mule_actual = actual(mule_ids)
+
+    log(
+        f"mule indicators: "
+        f"wallet={len(wallet_actual):,}, "
+        f"crypto={len(crypto_actual):,}, "
+        f"foreign_ip={len(foreign_actual):,}, "
+        f"headless={len(headless_actual):,}, "
+        f"union={len(mule_actual):,}"
+    )
+
+    return {
+        "wallet_actual": wallet_actual,
+        "crypto_actual": crypto_actual,
+        "foreign_actual": foreign_actual,
+        "headless_actual": headless_actual,
+        "mule_actual": mule_actual,
+    }
+
+
 def build(csv, out_dir, cfg=CFG):
     t0 = time.time()
     df = load_csv(csv)
@@ -449,6 +562,7 @@ def build(csv, out_dir, cfg=CFG):
     H, Lk = passthrough(T, cfg)
     log(f"pass-through: {len(H):,} large inbound txns with onward flow, {int(H['hit'].sum()) if len(H) else 0:,} hits, {len(Lk):,} links")
     F, susp, _ = score(T, F, H, Lk, cfg)
+    mule_indicators = requested_mule_indicators(T)
     victims = find_victims(T, F, H)
     log(f"scored {len(F):,} accounts in {time.time() - t0:.1f}s total")
 
@@ -467,6 +581,41 @@ def build(csv, out_dir, cfg=CFG):
     victims.to_pickle(out / "victims.pkl")
     F[F["flag"]].sort_values("risk", ascending=False).to_csv(out / "flagged_accounts.csv", index=False)
     victims.to_csv(out / "victim_candidates.csv", index=False)
+    pd.DataFrame({
+        "account": mule_indicators["mule_actual"]
+    }).to_csv(
+        out / "mule_accounts_4_indicators.csv",
+        index=False
+    )
+
+    pd.DataFrame({
+        "account": mule_indicators["wallet_actual"]
+    }).to_csv(
+        out / "mule_payment_wallet.csv",
+        index=False
+    )
+
+    pd.DataFrame({
+        "account": mule_indicators["crypto_actual"]
+    }).to_csv(
+        out / "mule_p2p_crypto.csv",
+        index=False
+    )
+
+    pd.DataFrame({
+        "account": mule_indicators["foreign_actual"]
+    }).to_csv(
+        out / "mule_foreign_ip.csv",
+        index=False
+    )
+
+    pd.DataFrame({
+        "account": mule_indicators["headless_actual"]
+    }).to_csv(
+        out / "mule_headless_script.csv",
+        index=False
+    )
+
     summary(F, victims)
     log(f"DONE in {time.time() - t0:.1f}s -> {out}")
     return F
