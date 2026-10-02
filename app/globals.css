@@ -128,3 +128,134 @@
     @apply font-sans;
   }
 }
+/* =========================================================
+   PEHRA READABILITY PATCH
+   Improves text visibility without changing functionality
+   ========================================================= */
+
+/* Investigation/search inputs */
+main input[type="text"],
+main input[type="search"] {
+  color: #f8fafc !important;
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+}
+
+main input[type="text"]::placeholder,
+main input[type="search"]::placeholder {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+
+/* Search / investigation panel labels */
+main label {
+  font-size: 0.85rem;
+}
+
+/* Small uppercase section labels */
+main .tracking-\[0\.25em\],
+main .tracking-\[0\.3em\],
+main .tracking-\[0\.22em\] {
+  font-size: 0.78rem !important;
+  line-height: 1.4 !important;
+}
+
+/* General small descriptive text */
+main p.text-xs,
+main p.text-\[10px\],
+main p.text-\[11px\] {
+  font-size: 0.85rem !important;
+  line-height: 1.5 !important;
+}
+
+/* Section headings */
+main h2 {
+  font-size: 1.45rem !important;
+  line-height: 1.3 !important;
+}
+
+main h3 {
+  font-size: 1.15rem !important;
+  line-height: 1.4 !important;
+}
+
+/* Improve readability of muted text on the light dashboard */
+main .text-slate-400 {
+  color: #475569 !important;
+}
+
+main .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Keep dark-panel text readable */
+main .bg-\[\#05080d\] .text-slate-400,
+main .bg-\[\#07101a\] .text-slate-400,
+main .bg-slate-950 .text-slate-400,
+main .bg-slate-900 .text-slate-400 {
+  color: #cbd5e1 !important;
+}
+
+main .bg-\[\#05080d\] .text-slate-500,
+main .bg-\[\#07101a\] .text-slate-500,
+main .bg-slate-950 .text-slate-500,
+main .bg-slate-900 .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+/* Investigation target heading */
+main .uppercase {
+  letter-spacing: 0.16em;
+}
+
+/* Buttons */
+main button {
+  font-size: 0.9rem;
+}
+
+/* Keep navigation/sidebar sizing comfortable */
+aside button {
+  font-size: 0.95rem;
+}
+
+
+/* PEHRA search input - high contrast */
+input[placeholder="Enter victim / suspicious account ID"] {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #22d3ee !important;
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+}
+
+input[placeholder="Enter victim / suspicious account ID"]::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
+}
+
+
+
+/* =========================================================
+   FINAL INVESTIGATION INPUT CONTRAST
+   ========================================================= */
+
+main input {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #22d3ee !important;
+  font-weight: 600 !important;
+}
+
+main input::placeholder {
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b !important;
+  opacity: 1 !important;
+}
+
+/* Light-background investigation section headings */
+main .text-slate-900 {
+  color: #0f172a !important;
+}

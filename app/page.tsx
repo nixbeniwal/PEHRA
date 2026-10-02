@@ -5,6 +5,7 @@ import InvestigatorTools from "@/components/investigation/InvestigatorTools";
 import MoneyFlowDashboard from "@/components/investigation/MoneyFlowDashboard";
 import FlaggedAccounts from "@/components/investigation/FlaggedAccounts";
 import SyndicateDashboard from "@/components/investigation/SyndicateDashboard";
+import PortalSidebar from "@/components/PortalSidebar";
 
 const API = "https://expense-alot-casey-depend.trycloudflare.com";
 
@@ -241,9 +242,9 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#05080d] text-slate-100">
+    <main className="min-h-screen bg-[#f4f6f8] text-slate-900">
       {/* TOP NAV */}
-      <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#05080d]/95 backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-xl font-black text-cyan-300">
@@ -251,7 +252,7 @@ export default function Home() {
             </div>
 
             <div>
-              <div className="text-lg font-black tracking-[0.25em] text-white">
+              <div className="text-lg font-black tracking-[0.25em] text-slate-900">
                 PEHRA
               </div>
               <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
@@ -273,19 +274,21 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-[1600px] px-6 py-7">
+      <PortalSidebar />
+
+      <div className="mx-auto max-w-[1600px] px-6 py-7 lg:ml-[255px]">
         {/* HERO */}
-        <section className="mb-7">
+        <section id="top" className="scroll-mt-24 mb-7">
           <div className="mb-2 text-xs font-bold uppercase tracking-[0.3em] text-cyan-400">
             Digital Financial Forensics
           </div>
 
-          <h1 className="text-3xl font-black tracking-tight text-white md:text-5xl">
+          <h1 className="text-3xl font-black tracking-tight text-slate-900 md:text-5xl">
             MONEY TRAIL
             <span className="text-cyan-400"> INTELLIGENCE</span>
           </h1>
 
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400">
+          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">
             Trace suspicious fund movement from victim account to mule
             networks, identify collection and distribution layers, and
             generate investigation-ready evidence.
@@ -293,7 +296,7 @@ export default function Home() {
         </section>
 
         {/* SEARCH */}
-        <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-5 shadow-2xl">
+        <section id="investigation" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-5 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <div>
               <div className="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
@@ -320,7 +323,7 @@ export default function Home() {
                 }
               }}
               placeholder="e.g. SBIN10000294"
-              className="h-12 flex-1 rounded-xl border border-slate-700 bg-[#05080d] px-4 font-mono text-sm text-white outline-none transition focus:border-cyan-400"
+              className="h-12 flex-1 rounded-xl border border-slate-700 bg-[#05080d] px-4 font-mono text-sm text-slate-900 outline-none transition focus:border-cyan-400"
             />
 
             <button
@@ -377,11 +380,17 @@ export default function Home() {
             {/* INVESTIGATOR TOOLS */}
             <InvestigatorTools data={data} />
 
-        <MoneyFlowDashboard />
+        <div id="money-flow" className="scroll-mt-24">
+          <MoneyFlowDashboard />
+        </div>
 
-        <FlaggedAccounts />
+        <div id="flagged" className="scroll-mt-24">
+          <FlaggedAccounts />
+        </div>
 
-        <SyndicateDashboard />
+        <div id="syndicates" className="scroll-mt-24">
+          <SyndicateDashboard />
+        </div>
 
             {/* LAYER FILTERS */}
             <section className="mb-7 flex flex-wrap gap-3">
@@ -414,7 +423,7 @@ export default function Home() {
                     Investigation Summary
                   </div>
 
-                  <h2 className="mt-1 text-xl font-black text-white">
+                  <h2 className="mt-1 text-xl font-black text-slate-900">
                     {data.victim}
                   </h2>
                 </div>
@@ -448,14 +457,14 @@ export default function Home() {
             </section>
 
             {/* NETWORK GRAPH */}
-            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+            <section id="network" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-center">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
                     Network Intelligence
                   </div>
 
-                  <h2 className="mt-1 text-xl font-black text-white">
+                  <h2 className="mt-1 text-xl font-black text-slate-900">
                     Suspicious Money Flow
                   </h2>
                 </div>
@@ -621,7 +630,7 @@ export default function Home() {
                     Visible Network
                   </div>
 
-                  <div className="mt-1 font-mono text-sm text-white">
+                  <div className="mt-1 font-mono text-sm text-slate-900">
                     {visibleNodes.length} nodes · {visibleEdges.length} edges
                   </div>
                 </div>
@@ -635,14 +644,14 @@ export default function Home() {
                           Selected Account
                         </div>
 
-                        <div className="mt-1 break-all font-mono text-sm font-bold text-white">
+                        <div className="mt-1 break-all font-mono text-sm font-bold text-slate-900">
                           {selected.account}
                         </div>
                       </div>
 
                       <button
                         onClick={() => setSelected(null)}
-                        className="text-slate-500 hover:text-white"
+                        className="text-slate-500 hover:text-slate-900"
                       >
                         ×
                       </button>
@@ -743,14 +752,14 @@ export default function Home() {
             </section>
 
             {/* TIMELINE */}
-            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+            <section id="timeline" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5 flex items-center justify-between">
                 <div>
                   <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
                     Temporal Investigation
                   </div>
 
-                  <h2 className="mt-1 text-xl font-black text-white">
+                  <h2 className="mt-1 text-xl font-black text-slate-900">
                     Minute-by-Minute Money Movement
                   </h2>
                 </div>
@@ -813,7 +822,7 @@ export default function Home() {
                       </div>
 
                       <div className="text-right">
-                        <div className="font-mono text-sm font-bold text-white">
+                        <div className="font-mono text-sm font-bold text-slate-900">
                           {money(edge.amount)}
                         </div>
 
@@ -835,7 +844,7 @@ export default function Home() {
 
                     <button
                       onClick={() => setSelectedEdge(null)}
-                      className="text-slate-500 hover:text-white"
+                      className="text-slate-500 hover:text-slate-900"
                     >
                       ×
                     </button>
@@ -889,13 +898,13 @@ export default function Home() {
             </section>
 
             {/* ACCOUNT TABLE */}
-            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+            <section id="accounts" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5">
                 <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
                   Mule Network Analysis
                 </div>
 
-                <h2 className="mt-1 text-xl font-black text-white">
+                <h2 className="mt-1 text-xl font-black text-slate-900">
                   Account Intelligence
                 </h2>
               </div>
@@ -922,7 +931,7 @@ export default function Home() {
                         className="cursor-pointer border-b border-slate-900 transition hover:bg-slate-900/60"
                       >
                         <td className="px-4 py-4">
-                          <div className="font-mono text-xs font-bold text-white">
+                          <div className="font-mono text-xs font-bold text-slate-900">
                             {node.account}
                           </div>
 
@@ -994,13 +1003,13 @@ export default function Home() {
             </section>
 
             {/* CASE EVIDENCE */}
-            <section className="mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
+            <section id="evidence" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5">
                 <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
                   Case Evidence
                 </div>
 
-                <h2 className="mt-1 text-xl font-black text-white">
+                <h2 className="mt-1 text-xl font-black text-slate-900">
                   Investigation Record
                 </h2>
               </div>
@@ -1043,7 +1052,7 @@ export default function Home() {
                     Freeze Recommendation
                   </div>
 
-                  <div className="mt-2 text-3xl font-black text-white">
+                  <div className="mt-2 text-3xl font-black text-slate-900">
                     {data.freeze_list?.length || 0}
                   </div>
 
@@ -1091,7 +1100,7 @@ export default function Home() {
             <div className="text-center">
               <div className="text-4xl">⌕</div>
 
-              <div className="mt-4 text-lg font-bold text-white">
+              <div className="mt-4 text-lg font-bold text-slate-900">
                 Ready for Investigation
               </div>
 

@@ -150,7 +150,7 @@ export default function MoneyFlowDashboard() {
           Investigation Module
         </div>
 
-        <h2 className="mt-2 text-2xl font-black text-white">
+        <h2 className="mt-2 text-2xl font-black text-slate-900">
           Money Flow Investigation
         </h2>
 
