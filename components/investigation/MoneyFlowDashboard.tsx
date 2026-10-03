@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const API = "https://expense-alot-casey-depend.trycloudflare.com";
+const API = "https://dried-expenditure-rca-structures.trycloudflare.com";
 
 type Victim = {
   acc: string;

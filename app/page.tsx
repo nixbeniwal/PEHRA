@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import InvestigatorTools from "@/components/investigation/InvestigatorTools";
 import MoneyFlowDashboard from "@/components/investigation/MoneyFlowDashboard";
 import FlaggedAccounts from "@/components/investigation/FlaggedAccounts";
 import SyndicateDashboard from "@/components/investigation/SyndicateDashboard";
 import PortalSidebar from "@/components/PortalSidebar";
 
-const API = "https://expense-alot-casey-depend.trycloudflare.com";
+const API = "https://dried-expenditure-rca-structures.trycloudflare.com";
 
 type NodeData = {
   account: string;
@@ -148,6 +148,155 @@ export default function Home() {
 
   const [activeLayer, setActiveLayer] = useState("ALL");
   const [timelineIndex, setTimelineIndex] = useState(9999);
+  const [activeView, setActiveView] = useState("top");
+
+  useEffect(() => {
+    const handleNavigation = (event: Event) => {
+      const customEvent = event as CustomEvent<string>;
+      setActiveView(customEvent.detail || "top");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.addEventListener("pehra:navigate", handleNavigation);
+
+    return () => {
+      window.removeEventListener("pehra:navigate", handleNavigation);
+    };
+  }, []);
+
+  const [sosAlerts, setSosAlerts] = useState<any[]>([]);
+  const [sosLoading, setSosLoading] = useState(false);
+  const previousSosIds = useRef<Set<string>>(new Set());
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  function playSosAlertSound() {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as typeof window & {
+          webkitAudioContext?: typeof AudioContext;
+        }).webkitAudioContext;
+
+      if (!AudioCtx) return;
+
+      const ctx = audioContextRef.current || new AudioCtx();
+      audioContextRef.current = ctx;
+
+      if (ctx.state === "suspended") {
+        ctx.resume();
+      }
+
+      const now = ctx.currentTime;
+
+      [0, 0.16, 0.32].forEach((offset, index) => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = index === 1 ? 880 : 660;
+
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(
+          0.18,
+          now + offset + 0.02
+        );
+        gain.gain.exponentialRampToValueAtTime(
+          0.0001,
+          now + offset + 0.12
+        );
+
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+
+        oscillator.start(now + offset);
+        oscillator.stop(now + offset + 0.13);
+      });
+    } catch (err) {
+      console.error("SOS sound:", err);
+    }
+  }
+  const [noticeLoading, setNoticeLoading] = useState(false);
+  const [noticeFiles, setNoticeFiles] = useState<any[]>([]);
+  const [noticeMessage, setNoticeMessage] = useState("");
+
+  async function loadSOS() {
+    try {
+      setSosLoading(true);
+      const res = await fetch(`${API}/sos/alerts?limit=20`);
+      if (!res.ok) throw new Error("SOS request failed");
+      const json = await res.json();
+      const alerts = json.alerts || [];
+
+      const currentIds: Set<string> = new Set<string>(
+        alerts.map(
+          (alert: any, index: number) =>
+            String(
+              alert.id ||
+              `${alert.timestamp || ""}-${alert.account || alert.source || ""}-${alert.alert_type || alert.type || ""}-${index}`
+            )
+        )
+      );
+
+      const hasNewHighPriorityAlert = alerts.some((alert: any) => {
+        const id = String(
+          alert.id ||
+          `${alert.timestamp || ""}-${alert.account || alert.source || ""}-${alert.alert_type || alert.type || ""}`
+        );
+
+        const severity = String(alert.severity || "").toUpperCase();
+
+        return (
+          !previousSosIds.current.has(id) &&
+          (severity === "HIGH" || severity === "MEDIUM")
+        );
+      });
+
+      if (previousSosIds.current.size > 0 && hasNewHighPriorityAlert) {
+        playSosAlertSound();
+      }
+
+      previousSosIds.current = currentIds;
+      setSosAlerts(alerts);
+    } catch (err) {
+      console.error("SOS:", err);
+    } finally {
+      setSosLoading(false);
+    }
+  }
+
+  async function generateCaseBundle() {
+    if (!account) return;
+
+    try {
+      setNoticeLoading(true);
+      setNoticeMessage("");
+
+      const res = await fetch(
+        `${API}/notices/${encodeURIComponent(account)}`,
+        { method: "POST" }
+      );
+
+      if (!res.ok) {
+        throw new Error(`Notice generation failed: ${res.status}`);
+      }
+
+      const json = await res.json();
+      setNoticeFiles(json.bundle || json.files || []);
+      setNoticeMessage("Complete case bundle generated successfully.");
+    } catch (err) {
+      console.error(err);
+      setNoticeMessage("Unable to generate case bundle.");
+    } finally {
+      setNoticeLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadSOS();
+    const timer = setInterval(loadSOS, 10000);
+    return () => clearInterval(timer);
+  }, []);
+
 
   async function loadTrace(acc = account) {
     const clean = acc.trim();
@@ -247,16 +396,17 @@ export default function Home() {
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10 text-xl font-black text-cyan-300">
-              P
-            </div>
-
             <div>
-              <div className="text-lg font-black tracking-[0.25em] text-slate-900">
-                PEHRA
+              <div className="flex items-center gap-3">
+                <div className="text-3xl font-black tracking-wide text-slate-900">
+                  पहरा
+                </div>
+                <div className="text-2xl leading-none" aria-label="Indian flag">
+                  🇮🇳
+                </div>
               </div>
-              <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
-                Financial Crime Intelligence System
+              <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-slate-500">
+                PEHRA · Financial Crime Intelligence System
               </div>
             </div>
           </div>
@@ -318,9 +468,23 @@ export default function Home() {
             Digital Financial Forensics
           </div>
 
-          <h1 className="text-3xl font-black tracking-tight text-slate-900 md:text-5xl">
-            MONEY TRAIL
-            <span className="text-cyan-400"> INTELLIGENCE</span>
+          <h1 className="text-3xl font-black tracking-tight md:text-5xl">
+            <span className="text-orange-500">MONEY</span>
+            <span
+  className="mx-2 text-white"
+  style={{
+    textShadow:
+      "0 1px 3px rgba(0,0,0,0.9), 1px 0 2px rgba(0,0,0,0.75), -1px 0 2px rgba(0,0,0,0.75)"
+  }}
+>
+  TRAIL
+</span>
+            <span
+              className="text-emerald-600"
+              style={{ textShadow: "0 1px 2px rgba(0,0,0,0.18)" }}
+            >
+              INTELLIGENCE
+            </span>
           </h1>
 
           <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">
@@ -362,6 +526,7 @@ export default function Home() {
   </div>
 </div>
 
+{activeView === "investigation" && (
 <section id="investigation" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-5 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <div>
@@ -407,9 +572,16 @@ export default function Home() {
             </div>
           )}
         </section>
-
+)}
+        
         {data && (
+          <div
+            data-pehra-view={activeView}
+            className="pehra-view-shell"
+          >
           <>
+            {activeView === "investigation" && (
+              <>
             {/* CORE STATS */}
             <section className="mb-7 grid grid-cols-2 gap-4 lg:grid-cols-5">
               <StatCard
@@ -446,17 +618,163 @@ export default function Home() {
             {/* INVESTIGATOR TOOLS */}
             <InvestigatorTools data={data} />
 
-        <div id="money-flow" className="scroll-mt-24">
-          <MoneyFlowDashboard />
-        </div>
+        {/* LIVE FINANCIAL CRIME INTELLIGENCE */}
+        <section className="mb-7 grid grid-cols-1 gap-6 xl:grid-cols-2">
 
-        <div id="flagged" className="scroll-mt-24">
-          <FlaggedAccounts />
-        </div>
+          {/* SOS MONITOR */}
+          <div className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
+                  <h2 className="text-lg font-black text-slate-900">
+                    SOS MONITOR
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  Live transaction-level financial crime alerts
+                </p>
+              </div>
 
-        <div id="syndicates" className="scroll-mt-24">
-          <SyndicateDashboard />
-        </div>
+              <button
+                onClick={loadSOS}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+              >
+                {sosLoading ? "REFRESHING..." : "REFRESH"}
+              </button>
+            </div>
+
+            <div className="mb-4 rounded-xl border border-red-100 bg-red-50 p-4">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-red-500">
+                ALERTS RECEIVED
+              </div>
+              <div className="mt-1 text-3xl font-black text-red-700">
+                {sosAlerts.length}
+              </div>
+            </div>
+
+            <div className="max-h-[310px] space-y-2 overflow-auto">
+              {sosAlerts.map((alert: any, index: number) => (
+                <div
+                  key={alert.id || index}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className={`rounded-full px-2 py-1 text-[9px] font-black ${
+                      String(alert.severity).toUpperCase() === "HIGH"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-amber-100 text-amber-700"
+                    }`}>
+                      {alert.severity || "ALERT"}
+                    </span>
+
+                    <span className="text-[10px] font-mono text-slate-400">
+                      {alert.alert_type || alert.type || "EVENT"}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 font-mono text-xs font-bold text-slate-800">
+                    {alert.account || alert.source || "—"}
+                  </div>
+
+                  <div className="mt-1 text-[11px] text-slate-500">
+                    {alert.reason || alert.message || "Suspicious activity detected"}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CASE DOCUMENTS */}
+          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm">
+            <div className="mb-5">
+              <h2 className="text-lg font-black text-slate-900">
+                CASE DOCUMENTS
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Case diary and bank-wise freeze requisitions
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                CURRENT CASE
+              </div>
+
+              <div className="mt-1 font-mono text-lg font-black text-slate-900">
+                {account}
+              </div>
+
+              <button
+                onClick={generateCaseBundle}
+                disabled={noticeLoading}
+                className="mt-4 w-full rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white transition hover:bg-blue-800 disabled:opacity-50"
+              >
+                {noticeLoading
+                  ? "GENERATING CASE BUNDLE..."
+                  : "GENERATE COMPLETE CASE BUNDLE"}
+              </button>
+
+              {noticeMessage && (
+                <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">
+                  {noticeMessage}
+                </div>
+              )}
+
+              {noticeMessage && account && (
+                <a
+                  href={`${API}/notices/${encodeURIComponent(account)}/file/${encodeURIComponent(`${account}_notices.zip`)}`}
+                  download
+                  className="mt-3 flex w-full items-center justify-center rounded-xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition hover:bg-emerald-700"
+                >
+                  DOWNLOAD COMPLETE CASE BUNDLE (.ZIP)
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* MODULE B — MULE INTELLIGENCE */}
+        <section className="mb-7 rounded-2xl border border-purple-200 bg-white p-6 shadow-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">
+                MULE INTELLIGENCE
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Behavioural indicators from Module B
+              </p>
+            </div>
+
+            <div className="rounded-full border border-purple-200 bg-purple-50 px-3 py-1 text-[10px] font-black text-purple-700">
+              MODULE B
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {[
+              ["WALLET TRANSFER", "Wallet evidence"],
+              ["P2P CRYPTO", "Crypto P2P activity"],
+              ["FOREIGN IP", "Foreign IP indicator"],
+              ["HEADLESS / SCRIPT", "Web emulator / Linux script"],
+            ].map(([title, subtitle]) => (
+              <div
+                key={title}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+              >
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
+                  ✓
+                </div>
+                <div className="text-xs font-black text-slate-900">
+                  {title}
+                </div>
+                <div className="mt-1 text-[10px] leading-4 text-slate-500">
+                  {subtitle}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
             {/* LAYER FILTERS */}
             <section className="mb-7 flex flex-wrap gap-3">
@@ -522,7 +840,29 @@ export default function Home() {
               </div>
             </section>
 
+              </>
+            )}
+
+            {activeView === "money-flow" && (
+              <div id="money-flow" className="scroll-mt-24">
+                <MoneyFlowDashboard />
+              </div>
+            )}
+
+            {activeView === "flagged" && (
+              <div id="flagged" className="scroll-mt-24">
+                <FlaggedAccounts />
+              </div>
+            )}
+
+            {activeView === "syndicates" && (
+              <div id="syndicates" className="scroll-mt-24">
+                <SyndicateDashboard />
+              </div>
+            )}
+
             {/* NETWORK GRAPH */}
+            {activeView === "network" && (
             <section id="network" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5 flex flex-col justify-between gap-3 md:flex-row md:items-center">
                 <div>
@@ -789,6 +1129,7 @@ export default function Home() {
                 )}
               </div>
             </section>
+            )}
 
             {/* LAYER ANALYSIS */}
             <section className="mb-7 grid gap-5 lg:grid-cols-3">
@@ -818,6 +1159,7 @@ export default function Home() {
             </section>
 
             {/* TIMELINE */}
+            {activeView === "timeline" && (
             <section id="timeline" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5 flex items-center justify-between">
                 <div>
@@ -962,8 +1304,10 @@ export default function Home() {
                 </div>
               )}
             </section>
+            )}
 
             {/* ACCOUNT TABLE */}
+            {activeView === "accounts" && (
             <section id="accounts" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5">
                 <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
@@ -1067,8 +1411,10 @@ export default function Home() {
                 </table>
               </div>
             </section>
+            )}
 
             {/* CASE EVIDENCE */}
+            {activeView === "evidence" && (
             <section id="evidence" className="scroll-mt-24 mb-7 rounded-2xl border border-slate-800 bg-[#0a0f17] p-6">
               <div className="mb-5">
                 <div className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
@@ -1146,6 +1492,7 @@ export default function Home() {
                 </div>
               </div>
             </section>
+            )}
 
             {/* FOOTER */}
             <footer className="border-t border-slate-900 py-8 text-center">
@@ -1159,6 +1506,7 @@ export default function Home() {
               </div>
             </footer>
           </>
+          </div>
         )}
 
         {!data && !loading && !error && (

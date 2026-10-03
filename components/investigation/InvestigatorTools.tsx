@@ -294,7 +294,12 @@ export default function InvestigatorTools({
                   if (e.key === "Enter") ask();
                 }}
                 placeholder="Ask about this investigation..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-cyan-500"
+                className="pehra-ai-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs outline-none placeholder:text-slate-400 focus:border-cyan-500"
+                style={{
+                  color: "#0f172a",
+                  WebkitTextFillColor: "#0f172a",
+                  caretColor: "#0f172a",
+                }}
               />
               <button
                 onClick={ask}

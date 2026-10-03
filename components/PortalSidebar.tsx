@@ -27,12 +27,13 @@ function NavItem({
 }) {
   return (
     <button
-      onClick={() =>
-        document.getElementById(item.id)?.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-        })
-      }
+      onClick={() => {
+        window.dispatchEvent(
+          new CustomEvent("pehra:navigate", {
+            detail: item.id,
+          })
+        );
+      }}
       className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition ${
         active
           ? "border border-cyan-400/20 bg-cyan-400/10 text-cyan-300"

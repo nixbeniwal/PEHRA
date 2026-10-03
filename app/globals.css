@@ -551,3 +551,118 @@ main table {
   min-width: 600px;
 }
 
+
+
+/* PEHRA AI chat input — override global investigation input contrast */
+main input.pehra-ai-input {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
+  opacity: 1 !important;
+}
+
+main input.pehra-ai-input::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 1 !important;
+}
+
+/* ===== DARK PANEL TEXT VISIBILITY ===== */
+main .bg-slate-900,
+main .bg-slate-950,
+main .bg-\[\#020617\],
+main .bg-\[\#0f172a\] {
+  color: #f8fafc;
+}
+
+main .bg-slate-900 p,
+main .bg-slate-900 span,
+main .bg-slate-950 p,
+main .bg-slate-950 span,
+main .bg-\[\#020617\] p,
+main .bg-\[\#020617\] span,
+main .bg-\[\#0f172a\] p,
+main .bg-\[\#0f172a\] span {
+  color: #e2e8f0;
+}
+
+main .bg-slate-900 .text-slate-400,
+main .bg-slate-900 .text-slate-500,
+main .bg-slate-950 .text-slate-400,
+main .bg-slate-950 .text-slate-500 {
+  color: #f1f5f9 !important;
+}
+
+main .bg-slate-900 h1,
+main .bg-slate-900 h2,
+main .bg-slate-900 h3,
+main .bg-slate-950 h1,
+main .bg-slate-950 h2,
+main .bg-slate-950 h3 {
+  color: #ffffff;
+}
+
+/* ===== PEHRA DARK UI — IMPROVED READABILITY ===== */
+
+/* Small/secondary text on dark panels */
+main .bg-slate-950 .text-slate-400,
+main .bg-slate-950 .text-slate-500,
+main .bg-slate-950 .text-slate-600,
+main .bg-slate-900 .text-slate-400,
+main .bg-slate-900 .text-slate-500,
+main .bg-slate-900 .text-slate-600 {
+  color: #e2e8f0 !important;
+  opacity: 1 !important;
+}
+
+/* Small labels, descriptions and metadata */
+main .bg-slate-950 p,
+main .bg-slate-900 p {
+  color: #e2e8f0;
+  opacity: 1;
+}
+
+/* Tiny text should still be readable */
+main .bg-slate-950 .text-xs,
+main .bg-slate-900 .text-xs,
+main .bg-slate-950 .text-\[10px\],
+main .bg-slate-900 .text-\[10px\] {
+  color: #e2e8f0 !important;
+  opacity: 1 !important;
+  font-weight: 500;
+}
+
+/* Small uppercase section labels */
+main .bg-slate-950 .uppercase,
+main .bg-slate-900 .uppercase {
+  color: #f1f5f9 !important;
+  opacity: 1 !important;
+}
+
+/* Dark cards / panels — make generic muted text brighter */
+main [class*="bg-slate-950"] .text-slate-400,
+main [class*="bg-slate-950"] .text-slate-500,
+main [class*="bg-slate-900"] .text-slate-400,
+main [class*="bg-slate-900"] .text-slate-500 {
+  color: #e2e8f0 !important;
+  opacity: 1 !important;
+}
+
+/* Dark panel headings */
+main .bg-slate-950 h1,
+main .bg-slate-950 h2,
+main .bg-slate-950 h3,
+main .bg-slate-900 h1,
+main .bg-slate-900 h2,
+main .bg-slate-900 h3 {
+  color: #ffffff !important;
+}
+
+/* Dark-panel descriptive text */
+main [class*="bg-[#020617"] p,
+main [class*="bg-[#020617"] span,
+main [class*="bg-[#0f172a"] p,
+main [class*="bg-[#0f172a"] span {
+  color: #e2e8f0;
+  opacity: 1;
+}
