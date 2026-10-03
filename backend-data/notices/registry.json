@@ -1,0 +1,90 @@
+{
+  "523f694a548d90e8": {
+    "victim": "SBIN10000294",
+    "scope": "case",
+    "bank": null,
+    "hash": "523f694a548d90e8c2baa83d3ff69789b0dcf154536e6868f2cb8401ae1581d3",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": 499823.99,
+    "held": 499823.99,
+    "accounts_to_freeze": 11,
+    "pdf": "SBIN10000294/CASE_DIARY_SBIN10000294.pdf"
+  },
+  "336654519a8ce661": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "Bank of Baroda",
+    "hash": "336654519a8ce661941b51dd4d7309aecf168d7ccd3d0377f3c52ef6819a7fce",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 225969.07,
+    "accounts_to_freeze": 2,
+    "pdf": "SBIN10000294/Bank_of_Baroda_SBIN10000294.pdf"
+  },
+  "6259378d77c0eba7": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "HDFC Bank",
+    "hash": "6259378d77c0eba71a2cce9735d39135b6459af7d9815a8dd6af9e037d7f0908",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 103417.26,
+    "accounts_to_freeze": 1,
+    "pdf": "SBIN10000294/HDFC_Bank_SBIN10000294.pdf"
+  },
+  "7da0192a75b6a8e6": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "Kotak Mahindra Bank",
+    "hash": "7da0192a75b6a8e6507e714c7bf1216f4f7e7a37ec25e6a21a2563e53ff5aaf1",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 95986.97,
+    "accounts_to_freeze": 2,
+    "pdf": "SBIN10000294/Kotak_Mahindra_Bank_SBIN10000294.pdf"
+  },
+  "975dfcd8acd4a40f": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "Axis Bank",
+    "hash": "975dfcd8acd4a40fc4b933bafb27315148dbd9fded05f60e543d9fa569061c86",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 56145.69,
+    "accounts_to_freeze": 2,
+    "pdf": "SBIN10000294/Axis_Bank_SBIN10000294.pdf"
+  },
+  "fade30df8a71bf15": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "India Post Payments Bank",
+    "hash": "fade30df8a71bf1586279791f7283cbf7ee6a1e4af55bbdbc45060ab2903708b",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 9996.48,
+    "accounts_to_freeze": 1,
+    "pdf": "SBIN10000294/India_Post_Payments_Bank_SBIN10000294.pdf"
+  },
+  "26a052c11b427adb": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "Airtel Payments Bank",
+    "hash": "26a052c11b427adbd4adbbe27e3804d69f689dec96a4e405da6db445944e9c94",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 5976.74,
+    "accounts_to_freeze": 2,
+    "pdf": "SBIN10000294/Airtel_Payments_Bank_SBIN10000294.pdf"
+  },
+  "0d9e339d5604a442": {
+    "victim": "SBIN10000294",
+    "scope": "bank",
+    "bank": "State Bank of India",
+    "hash": "0d9e339d5604a442e6d8345825682fe22d0ea7ca64674a0800e8f0c0c1862ecf",
+    "created": "2026-10-03 04:44:27",
+    "siphoned": null,
+    "held": 2331.78,
+    "accounts_to_freeze": 1,
+    "pdf": "SBIN10000294/State_Bank_of_India_SBIN10000294.pdf"
+  }
+}
