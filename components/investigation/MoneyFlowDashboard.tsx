@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const API = "https://dried-expenditure-rca-structures.trycloudflare.com";
+const API = process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8000";
 
 type Victim = {
   acc: string;
